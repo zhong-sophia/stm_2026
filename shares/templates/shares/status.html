@@ -1,0 +1,41 @@
+{%load humanize%}
+<div class="row row-margin">
+  <div class="col">
+    <div class="col-md text-center text-white mb-3" id="shares_holding">
+      <div class="card-head">
+        <h5 class="card-title">No of Shares Holding</h5>
+      </div>
+      <div class="card-body">
+        <h3 class="card-title">{{shares_holding|intcomma}}</h3>
+      </div>
+    </div>
+  </div>
+
+  <div class="col">
+    <div class="col-md text-center text-white mb-3" id="money_invested">
+      <div class="card-head">
+        <h5 class="card-title">Holdings Cost</h5>
+      </div>
+      <div class="card-body">
+        <h3 class="card-title">{{money_invested|intcomma}}</h3>
+      </div>
+    </div>
+  </div>
+
+  <div class="col">
+    <div class="col-md text-center text-white mb-3" id="shares_worth">
+      <div class="card-head">
+        <h5 class="card-title">Holding Market Value</h5>
+      </div>
+      <div class="card-body">
+        {%if holdings_market_value < money_invested %}
+        <h3 class="card-title negative-Figure">
+          {{holdings_market_value|intcomma}}
+        </h3>
+        {%else%}
+        <h3 class="card-title">{{holdings_market_value|intcomma}}</h3>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>

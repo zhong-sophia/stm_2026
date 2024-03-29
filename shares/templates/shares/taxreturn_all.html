@@ -1,0 +1,66 @@
+{%extends 'shares/main.html'%} {%block content%}
+<br />
+{%load humanize%} {%load filter_extra%}
+<div class="row row-margin">
+  <div class="col-md-12">
+    <h5>Tax Return Summary</h5>
+    <div class="card card-body">
+      <table class="table table-sm">
+        <tr>
+          <th>Start_date</th>
+          <th>End_date</th>
+          <th>Discount gain</th>
+          <th>Indexed or other gain</th>
+          <th>Loss</th>
+          <th>Net after discounted(Report to ATO)</th>
+          <th>Actual gain</th>
+          <th>Net before discounted(Actual in COMMSEC)</th>
+        </tr>
+        {% for taxreturnheader in taxreturnheaders reversed%}
+        <tr>
+          <td>{{taxreturnheader.financial_start_date}}</td>
+          <td>{{taxreturnheader.financial_end_date}}</td>
+          <td>{{taxreturnheader.total_discounted_gain|intcomma}}</td>
+          <td>{{taxreturnheader.total_indexed_other_gain|intcomma}}</td>
+          <td>{{taxreturnheader.total_loss|intcomma}}</td>
+
+          <td class="text-primary">
+            {{taxreturnheader.total_net_after_discounted|intcomma}}
+          </td>
+          <td>{{taxreturnheader.total_actual_all_gain|intcomma}}</td>
+          <td class="text-primary">
+            {{taxreturnheader.total_net_before_discounted|intcomma}}
+          </td>
+        </tr>
+        {%endfor%}
+      </table>
+    </div>
+  </div>
+
+  <!-- {% include "shares/taxreturn.html" with accountid=account.id
+  startdate=taxyear.financial_start_date enddate=taxyear.financial_end_date %} -->
+  <!-- <span></span>
+ 
+  <span></span>
+  
+  <span></span> -->
+</div>
+<div class="accordion" id="taxdetail">
+  {% for taxyear in taxyears reversed%}
+  <div class="accordion-item">
+    <h2 class="accordion-header" id="HeadingOne">
+      <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target={%accordion_tag headerid=taxyear.id prefix="#"%} aria-expanded="true" aria-controls={%accordion_tag headerid=taxyear.id prefix=""%}>
+        Tax Return ({{taxyear.start_date|date:"Y-m-d"}} to {{taxyear.end_date|date:"Y-m-d"}})
+      </button>
+    </h2>
+    <div id={%accordion_tag headerid=taxyear.id prefix=""%} class="accordion-collapse collapse show" aria-labelledby="HeadingOne" data-bs-parent="#taxdetail">
+      <div class="accordion-body">
+        {% taxreturn_tag start_date=taxyear.start_date|date:"Y-m-d" end_date=taxyear.end_date|date:"Y-m-d" as c_taxreturn%}         
+        {% taxheader_tag start_date=taxyear.start_date|date:"Y-m-d" end_date=taxyear.end_date|date:"Y-m-d" as c_taxheader%}         
+        {% include "shares/taxreturn_detail.html" with account=account start_date=taxyear.start_date|date:"Y-m-d" end_date=taxyear.end_date|date:"Y-m-d" taxreturns=c_taxreturn taxreturnheaders=c_taxheader%} 
+      </div>
+    </div>
+  </div>
+  {%endfor%}
+</div>
+{%endblock%}

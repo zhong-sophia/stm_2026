@@ -1,0 +1,27 @@
+{% load static%}
+<nav class="navbar navbar-expand-lg navbar-light bg-light">
+  <img src="{% static 'images/logo.png'%}" id="logo" />
+ 
+  <button
+    class="navbar-toggler"
+    type="button"
+    data-bs-toggle="collapse"
+    data-bs-target="#navbarNavAltMarkup"
+    aria-controls="navbarNavAltMarkup"
+    aria-expanded="false"
+    aria-label="Toggle navigation"
+  >
+    <span class="navbar-toggler-icon"></span>
+  </button>
+  <div class="collapse navbar-collapse justify-content-center" id="navbarNavAltMarkup">
+    <div class="navbar-nav">
+      <a class="nav-link active" href="{%url 'home' account.id%}">Dashboard</a>
+      <a
+        class="nav-link"
+        href="{%url 'calculate_alltaxreturn' account.id%}"
+        >Tax return</a
+      >
+    </div>
+  </div>
+  <h5 class="signature">Welcome {{account.name}}</h5>
+</nav>

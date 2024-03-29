@@ -1,0 +1,25 @@
+{%extends 'shares/main.html'%} {%load static%} {% block content%}
+
+<br />
+<div id="content">
+<div class="module aligned">
+  <div class="col-md-6">
+    <div class="form-row">
+      <p>Are you sure you want to delete "{{item}}"?</p>
+      <form action="{%url actionname item.id account.id%}" method="POST">
+        {% csrf_token%}
+        <a class="btn btn-warning" href="{% url 'home' account.id%}">Cancel</a>
+        <input class="btn btn-danger" type="submit" name="Confirm" />
+      </form>
+    </div>
+  </div>
+</div>
+</div>
+<script>
+  $(function() {
+    $('form').submit(function(e) {
+      $('.ajaxProgress').show();
+    })
+  });
+  </script>
+{%endblock%}

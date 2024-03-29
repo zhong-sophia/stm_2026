@@ -1,0 +1,198 @@
+{% load humanize%}
+<div class="row row-margin">
+    <div class="col-md-6">
+      <h6>Financial Year ({{financialyear.previous_startdate}}- {{financialyear.previous_enddate}}) Sold:</h6>
+      <hr />
+      <div class="card card-body">
+      <div class="btn-toolbar" >
+          </button>
+          <a class="btn share_btn" href="{%url 'create_trade' account.id%}"
+          >Create Trading history</a>
+          <a class="btn share_btn_transparent" href="{% url 'home' account.id%}">Refresh price</a>
+          <a class="btn share_btn" href="{% url 'calculate_taxreturn' account.id financialyear.previous_startdate financialyear.previous_enddate%}">Calculate Tax Return</a>
+        </div>
+      </div>
+      <div class="card card-body">
+        <table class="table table-sm">
+          <tr>
+            <th>Code</th>
+            <th>Purchase$</th>
+            <th>Purchase_date</th>
+            <th>Unit</th>
+            <th>Cost</th>
+            <th>Last_Sold_date</th>
+            <th>Last_Sold_price</th>
+            <th>hold days1</th>
+            <th>net_profit$</th>
+            <th>P/L%</th>
+            <th>Update</th>
+            <th>Remove</th>
+          </tr>
+          {% for sold in solds_previous %}
+          <tr>
+            <td>{{sold.code}}</td>
+            <td>{{sold.price_bought}}</td>
+            <td>{{sold.date_bought}}</td>
+            <td class="text-right">{{sold.units_bought|intcomma}}</td>
+            <td class="text-right">{{sold.total_cost|intcomma}}</td>
+
+              {%if sold.date3_sold is not None%}
+              <td>
+              {{sold.date3_sold}}
+              </td>
+              <td>
+              {{sold.price3_sold}}
+              </td>
+              {%elif sold.date2_sold is not None}
+              <td>
+              {{sold.date2_sold}}
+              </td>
+              <td>
+                {{sold.price2_sold}}
+              </td>
+              {%else%}
+              <td>
+              {{sold.date1_sold}}
+              </td>
+              <td>
+                {{sold.price1_sold}}
+              </td>
+              {%endif%}
+            </td>
+            {% if sold.days1_held > 365%}
+              <td class='text-primary' data-toggle="tooltip" title=">= 365/366 days capital gain discount applies">{{sold.days1_held}}</td>
+            {%else%}
+              <td>{{sold.days1_held}}</td>
+            {% endif%}
+            {% if sold.net_profit_total < 0 %}
+            <td class='text-right negative-Figure'>{{sold.net_profit_total|intcomma}}</td>
+            {%else%}
+            <td class="text-right">{{sold.net_profit_total|intcomma}}</td>
+            {%endif%}
+            {% if sold.profit_loss_percent < 0%}
+            <td class="negative-Figure">
+              {{sold.profit_loss_percent}}</td>
+            {%else%}
+            <td>
+              {{sold.profit_loss_percent}}</td>
+            {%endif%}
+            <td><a href="{%url 'update_trade' sold.id account.id%}">Update</a></td>
+            <td><a href="{%url 'delete_trade' sold.id account.id%}">Delete</a>
+            </td>
+          </tr>
+          {%endfor%}
+          <tr>
+            <th>Total</th>
+            <th></th>
+            <th></th>
+            <th></th>
+            <th></th>
+            <th></th>
+            <th></th>
+            <th></th>
+            <th class='text-right'>{{solds_previous_net_profit_total}}</th>
+            <th></th>
+            <th></th>
+            <th></th>
+          </tr>
+        </table>
+      </div>
+    </div>
+  
+    <div class="col-md-6">
+      <h6>Financial Year ({{financialyear.current_startdate}}- {{financialyear.current_enddate}}) Sold:</h6>
+      <hr />
+      <div class="btn-toolbar" >
+          </button>
+          <a class="btn share_btn" href="{%url 'create_trade' account.id%}"
+          >Create Trading history</a>
+          <a class="btn share_btn_transparent" href="{% url 'home' account.id%}">Refresh price</a>
+        </div>
+      <div class="card card-body">
+        <table class="table table-sm">
+          <tr>
+            <th>Code</th>
+            <th>Purchase$</th>
+            <th>Purchase_date</th>
+            <th>Unit</th>
+            <th>Cost</th>
+            <th>Last_Sold_date</th>
+            <th>Last_Sold_price</th>
+            <th>hold days1</th>
+            <th>net_profit$</th>
+            <th>P/L%</th>
+            <th>Update</th>
+            <th>Remove</th>
+          </tr>
+          {% for sold in solds_current %}
+          <tr>
+            <td>{{sold.code}}</td>
+            <td>{{sold.price_bought}}</td>
+            <td>{{sold.date_bought}}</td>
+            <td class="text-right">{{sold.units_bought|intcomma}}</td>
+            <td class="text-right">{{sold.total_cost|intcomma}}</td>
+            {%if sold.date3_sold is not None%}
+            <td>
+            {{sold.date3_sold}}
+            </td>
+            <td>
+            {{sold.price3_sold}}
+            </td>
+            {%elif sold.date2_sold is not None}
+            <td>
+            {{sold.date2_sold}}
+            </td>
+            <td>
+              {{sold.price2_sold}}
+            </td>
+            {%else%}
+            <td>
+            {{sold.date1_sold}}
+            </td>
+            <td>
+              {{sold.price1_sold}}
+            </td>
+            {%endif%}
+            {% if sold.days1_held > 365%}
+              <td class='text-primary'>{{sold.days1_held}}</td>
+            {%else%}
+              <td>{{sold.days1_held}}</td>
+            {% endif%}
+            {% if sold.net_profit_total < 0 %}
+            <td class='text-right negative-Figure'>{{sold.net_profit_total|intcomma}}</td>
+            {%else%}
+            <td class="text-right">{{sold.net_profit_total|intcomma}}</td>
+            {%endif%}
+            {% if sold.profit_loss_percent < 0%}
+            <td class="negative-Figure">
+              {{sold.profit_loss_percent}}</td>
+            {%else%}
+            <td>
+              {{sold.profit_loss_percent}}</td>
+            {%endif%}
+            <td><a href="{%url 'update_trade' sold.id account.id%}">Update</a></td>
+            <td><a href="{%url 'delete_trade' sold.id account.id%}">Delete</a>
+            </td>
+          </tr>
+          {%endfor%}
+          <tr>
+            <th>Total</th>
+            <th></th>
+            <th></th>
+            <th></th>
+            <th></th>
+            <th></th>
+            <th></th>
+            <th></th>
+            {% if solds_current_net_profit_total < 0 %}
+            <th class='text-right negative-Figure'>{{solds_current_net_profit_total}}</th>
+            {%else%}
+            <th class='text-right'>{{solds_current_net_profit_total}}</th>
+            {%endif%}
+            <th></th>
+            <th></th>
+            <th></th>
+          </tr>
+        </table>
+      </div>
+    </div>

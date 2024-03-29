@@ -1,0 +1,91 @@
+/* #logo {
+  height: 55px;
+} */
+body {
+  background-color: #ebeff5;
+}
+#shares_bought {
+  background-color: #4cb4c7;
+}
+
+#shares_holding {
+  background-color: #7abecc;
+}
+
+#money_invested {
+  background-color: #7cd1c0;
+}
+
+#shares_worth {
+  background-color: #89cdda;
+}
+
+.row-margin {
+  margin-left: 2px;
+  margin-right: 2px;
+}
+
+.share_btn{
+  background-color: #7cd1c0;
+  border-radius: 3px;
+  color: #2a2a2a;
+  margin: 1px 10px;
+}
+
+.share_btn_transparent{
+  border: 1px solid #949494;
+  border-radius: 3px;
+  margin: 1px 10px;
+}
+
+.share_btn_transparent:hover{
+  border-color: #0073b1;
+  color: #0073b1;
+  text-decoration: none;
+}
+
+.negative-Figure {
+  color: red;
+}
+
+.signature {
+  font-family: "Edwardian Script";
+  font-style: italic;
+  margin-right: 10px;
+}
+
+#content {
+  padding: 20px 40px;
+}
+
+#loading {
+  border: 16px solid #f3f3f3;
+  border-radius: 50%;
+  border-top: 16px solid #3498db;
+  width: 120px;
+  height: 120px;
+  -webkit-animation: spin 2s linear infinite; /* Safari */
+  animation: spin 2s linear infinite;
+}
+
+.ajaxProgress{
+  display: none;
+  text-align: center;
+  padding: 20px;
+  width: 300px;
+  background-color:#666699;
+  filter: alpha(opacity=60); 
+  opacity: 0.60; width: 100%; top: 5px; left: 5px; height: 100%;
+  position: fixed;
+}
+
+/* Safari */
+@-webkit-keyframes spin {
+  0% { -webkit-transform: rotate(0deg); }
+  100% { -webkit-transform: rotate(360deg); }
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}

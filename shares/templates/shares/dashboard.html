@@ -1,0 +1,126 @@
+{% extends 'shares/main.html'%} {%block content%}
+<br />
+
+{% include 'shares/status.html'%}
+{% load humanize%}
+<div class='accordion' id="holdings">
+  <div class="accodion-item">
+    <h2 class="accordion-header" id="holdingone">
+    <btn class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#collapseholding" aria-expanded="true" aria-controls="collapseholding">
+      Current Holdings
+    </btn>
+  </h2>
+  <div id="collapseholding" aria-labelledby="holdingone" data-bs-parent="#holdings">
+    <div class="accordion-body">
+    <div class="btn-toolbar" >
+        </button>
+        <a class="btn share_btn" href="{%url 'create_trade' account.id%}"
+        >Create Trading history</a>
+        <a class="btn share_btn_transparent" href="{% url 'home' account.id%}">Refresh price</a>
+        <a class="btn share_btn" href="{% url 'tools' account.id%}">Tools</a>
+      </div>
+    <div class="card card-body">
+      <table class="table table-sm">
+        <tr>
+          <th>Code</th>
+          <th>Purchase$</th>
+          <th>Purchase_date</th>
+          <th>Unit</th>
+          <th>Cost</th>
+          <th>Target$</th>
+          <th>Last$</th>
+          <th>Hold days</th>
+          <th>Suggest Sell</th>
+          <th>Profit/Loss$</th>
+          <th>P/L%</th>
+          <th>Update</th>
+          <th>Remove</th>
+        </tr>
+        {% for holding in holdings %}
+        <tr>
+          <td>{{holding.code}}</td>
+          <td>{{holding.price_bought}}</td>
+          <td>{{holding.date_bought}}</td>
+          <td>{{holding.units_bought|intcomma}}</td>
+          <td class='text-center'>{{holding.total_cost|intcomma}}</td>
+          <td>{{holding.target_price}}</td>
+          <td>{{holding.last_price}}</td>
+          {%if holding.days1_held > 365 %}
+          <td class="text-primary" data-toggle="tooltip" title=">= 365/366 days capital gain discount applies">{{holding.days1_held}}</td>
+          {%else%}
+          <td>{{holding.days1_held}}</td>
+          {%endif%}
+          {% if holding.suggest_sell_price is not None and  holding.suggest_sell_price > 0 %}
+          <td class="negative-Figure">{{ holding.suggest_sell_price}} {{holding.suggest_sell_comment}}</td>
+          {%else%}
+          <td>  </td>
+          {%endif%}
+          {% if holding.profit_loss < 0 %}
+          <td class='text-center negative-Figure'>{{holding.profit_loss|intcomma}}</td>
+          {%else%}
+          <td class='text-center'>{{holding.profit_loss|intcomma}}</td>
+          {%endif%}
+          {%if holding.profit_loss_percent < 0%}
+          <td class="negative-Figure">{{holding.profit_loss_percent}}</td>
+          {%else%}
+          <td class="">{{holding.profit_loss_percent}}</td>
+          {%endif%}
+          <td><a href="{%url 'update_trade' holding.id account.id%}">Update</a></td>
+          <td><a href="{%url 'delete_trade' holding.id account.id%}">Delete</a>
+          </td>
+        </tr>
+        {%endfor%}
+        <tr>
+          <th>Total</th>
+          <th></th>
+          <th></th>
+          <th></th>
+          <th class="text-center">{{holdings_total_cost|intcomma}}</th>
+          <th></th>
+          <th></th>
+          <th></th>
+          <th></th>
+          {% if holdings_net_profit_total < 0%}
+          <th class="text-center negative-Figure">{{holdings_net_profit_total|intcomma}}</th>
+          {%else%}
+          <th class="text-center">{{holdings_net_profit_total|intcomma}}</th>
+          {%endif%}
+          <th></th>
+          <th></th>
+          <th></th>
+        </tr>
+      </table>
+    </div>
+    </div>
+</div>
+</div>
+
+<div class="accordion-item">
+  <h2 class="accordion-header" id="soldone">
+    <btn class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#collapsesold" aria-expanded="true" aria-controls="collapsesold">
+      Sold in recent 2 years 
+    </btn>
+  </h2>
+  <div id="collapsesold" aria-labelledby="soldone" data-bs-parent="#holdings">
+    <div class="accordion-body">
+{% include 'shares/sold.html'%}
+</div>
+</div>
+</div>
+
+<div class="accodion-item">
+<h2 class="accordion-header" id="cashone">
+<btn class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#collapsecash" aria-expanded="true" aria-controls="collapsecash">
+  Current Year Cash flow
+</btn>
+</h2>
+<div id="collapsecash" aria-labelledby="cashone" data-bs-parent="#holdings">
+  <div class="accordion-body">
+{% include 'shares/cash.html'%}
+</div>
+</div>
+</div>
+
+</div>
+
+{% endblock%}

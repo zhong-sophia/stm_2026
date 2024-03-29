@@ -1,0 +1,61 @@
+{%extends 'shares/main.html'%} {% load static%}
+<br />
+{% load crispy_forms_tags%} {% block content%}
+<br />
+<div class="row row-margin">
+  <div class="col-md-12">
+    <div class="card card-body">
+      <form action="" method="POST">
+        {% csrf_token%}
+        <table class="table">
+          <tr>
+            <th>{{form.function_name.label_tag}}</th>
+            <td>{{ form.function_name.errors }} {{ form.function_name }}</td>
+          </tr>
+          <tr>
+            <th>{{form.parameter1.label_tag}}</th>
+            <td>{{ form.parameter1.errors }} {{ form.parameter1 }}</td>
+          </tr>
+          <tr>
+            <th>{{form.parameter2.label_tag}}</th>
+            <td>{{ form.parameter2.errors }} {{ form.parameter2 }}</td>
+          </tr>
+          <tr>
+            <th>{{form.parameter3.label_tag}}</th>
+            <td>{{ form.parameter3.errors }} {{ form.parameter3 }}</td>
+          </tr>
+          <tr>
+            <th>{{form.parameter4.label_tag}}</th>
+            <td>{{ form.parameter4.errors }} {{ form.parameter4 }}</td>
+          </tr>
+          <tr>
+            <th>{{form.parameter5.label_tag}}</th>
+            <td>{{ form.parameter5.errors }} {{ form.parameter5 }}</td>
+          </tr>
+          <tr>
+            <td>
+              <a class="btn btn-info" href="{%url 'home' account.id}">Return</a>
+            </td>
+            <td>
+              <input class="btn btn-warning" type="submit" name="Start Test" />
+            </td>
+          </tr>
+          {%if form.result %}
+          <tr>
+            <th class="text-success">{{form.result.label_tag}}</th>
+            <td>{{form.result.errors}}{{form.result}}</td>
+          </tr>
+          {%endif%}
+        </table>
+        {%if result_table %}
+        <div class="col-md-12">
+          <h5>{{result_tag|safe}}</h5>
+          {{result_table|safe}}
+        </tr>
+        {%endif%}
+        <!-- {{form|crispy}} -->
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock%}

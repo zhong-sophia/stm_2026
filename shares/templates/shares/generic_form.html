@@ -1,0 +1,50 @@
+{% extends 'shares/main.html'%} {% load static%}
+<br />
+{%load crispy_forms_tags%} 
+{%block content%}
+
+<!-- <div class="row row-margin" id="content"> -->
+  <div id="content" >
+  
+    <legend><h5>{{title}}</h5></legend>
+ 
+    <form action="" method="POST">
+      {% csrf_token%} 
+      <fieldset class="module aligned">
+      {{form.media}}
+      {% for field in form%}
+        <div class="form-row">
+        {% if field.field.required%}
+          <div class="col-md-2 required">
+        {%else%}
+          <div class="col-md-2">
+        {%endif%}
+         {{field.label_tag}}
+        </div>
+        <div class="col-md-7">
+        {{field.errors}}
+        {{field}}
+        {%if field.help_text%}
+        <p class="help">{{field.help_text|safe}}</p>
+        {%endif%}
+      </div>
+      </div>
+      {%endfor%}
+    
+      <hr>
+      <input class="btn btn-info" type="submit" name="submit" />
+    </fieldset>
+    </form>
+  </div>
+</fieldset>
+</div>
+</div>
+
+<script>
+$(function() {
+  $('form').submit(function(e) {
+    $('.ajaxProgress').show();
+  })
+});
+</script>
+{%endblock%}

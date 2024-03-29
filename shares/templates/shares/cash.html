@@ -1,0 +1,53 @@
+{% load humanize%}
+
+<div class="row row-margin">
+  <div class="col-md-12">
+    <div class="card card-body">
+      <table class="table table-sm">
+        <tr>
+          <td colspan="3">
+            <a
+            class="btn share_btn"
+            href="{%url 'create_cash' account.id%}"
+            >Create cash flow</a>
+          </td>
+          <td colspan="3"></td>
+        </tr>
+        <tr>
+          <th>Transaction_Date</th>
+          <th>In</th>
+          <th>Out</th>
+          <th>Purpose</th>
+          <th>Update</th>
+          <th>Remove</th>
+        </tr>
+        {%for cashflow in cashflows%}
+        <tr>
+          <td>{{cashflow.date_transaction}}</td>
+          {%if cashflow.cash_flow == 'In'%}
+          <td>{{cashflow.amount|intcomma}}</td>
+          <td></td>
+          {%else%}
+          <td></td>
+          <td>{{cashflow.amount|intcomma}}</td>
+          {%endif%}
+          <td>{{cashflow.purpose}}</td>
+          <td>
+            <a href="{%url 'update_cash' cashflow.id account.id%}">Update</a>
+          </td>
+          <td>
+            <a href="{%url 'delete_cash' cashflow.id account.id%}">Delete</a>
+          </td>
+        </tr>
+        {%endfor%}
+        <tr>
+          <th>Total</th>
+          <th>{{cash_in_total}}</th>
+          <th>{{cash_out_total}}</th>
+          <th>Net: {{cash_net_total}}</th>
+          <th></th>
+        </tr>
+      </table>
+    </div>
+  </div>
+</div>

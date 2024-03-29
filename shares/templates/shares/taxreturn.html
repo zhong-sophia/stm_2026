@@ -1,0 +1,54 @@
+{%extends 'shares/main.html'%}
+<br />
+{% block content%}
+
+{%load humanize%}
+<div class="row row-margin">
+  <div class="col-md-6">
+      <h5>
+        Tax Return ({{start_date}} to {{end_date}})
+      </h5>
+      <div class="btn-group" role="group" aria-label="btn tax return">
+          <a class="btn btn-primary" href="{%url 'calculate_taxreturn' account.id start_date end_date%}">Recalculate</a>
+      </div>
+      <div class="card card-body">
+          <table class="table table-sm">
+              <tr>
+                  <th>Description</th>
+                  <th>Date Acquired</th>
+                  <th>Date Disposed</th>
+                  <th>ASX Code</th>
+                  <th>Discount gain</th>
+                  <th>Indexed or other gain</th>
+                  <th>Loss</th>
+              </tr>
+              {% for taxreturn in taxreturns%}
+              <tr>
+                  <td>{{taxreturn.description}}</td>
+                  <td>{{taxreturn.date_acquired}}</td>
+                  <td>{{taxreturn.date_disposed}}</td>
+                  <td>{{taxreturn.asx_code}}</td>
+                  <td>{{taxreturn.discounted_gain|intcomma}}</td>
+                  <td>{{taxreturn.indexed_other_gain|intcomma}}</td>
+                  <td class="negative-Figure">{{taxreturn.loss|intcomma}}</td>
+              </tr>
+              {%endfor%}
+              <tr>
+                {%if taxreturnheader.total_net_after_discounted < 0%}
+                <th class="negative-Figure">Total Capital Gain/Loss to ATO: {{taxreturnheader.total_net_after_discounted|intcomma}}</th>
+                {%else%}
+                <th>Total Capital Gain/Loss to ATO: {{taxreturnheader.total_net_after_discounted|intcomma}}</th>
+                {%endif%}
+                <th></th>
+                <th></th>
+                <th></th>
+                <th>{{taxreturnheader.total_discounted_gain|intcomma}}</th>
+                <th>{{taxreturnheader.total_indexed_other_gain|intcomma}}</th>
+                <th class="negative-Figure">{{taxreturnheader.total_loss}}</th>
+              </tr>
+          </table>
+      </div>
+    </div>
+  </div>
+</div>
+{%endblock%}
