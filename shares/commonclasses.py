@@ -14,8 +14,8 @@ class FinancialYear():
             self.current_enddate=datetime.date(date1.year+1,6,30)
 
 class Indicator():
-    def __init__(self,breakpoint,indicatorName,condition,comment):
-        self.breakpoint=breakpoint
+    def __init__(self,breakpoint_date,indicatorName,condition,comment):
+        self.breakpoint_date=breakpoint_date
         self.indicatorName = indicatorName
         self.condition = condition
         self.comment = comment
@@ -23,5 +23,15 @@ class Indicator():
     def print(self):
         print(f"\n{self.comment}")
         
+class TrendAngle():
+    def __init__(self,x1,x2,y1,y2,months,angle:float):
+        self.tradingDate = x2.strftime('%Y-%m-%d')
+        self.months = months
+        self.angle = angle
+        self.x1=x1.strftime('%Y-%m-%d')
+        self.x2=x2.strftime('%Y-%m-%d')
+        self.y1=y1
+        self.y2=y2
+
 
 

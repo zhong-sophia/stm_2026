@@ -4,9 +4,11 @@ from typing import Sequence
 from django.db import models
 from django.db.models.base import Model
 from numpy import mod
+from datetime import datetime,date
 
 # Create your models here.
-
+ISO_date = "2021-12-18"
+default_date= datetime.fromisoformat(ISO_date)
 
 class AccountSettings(models.Model):
     name = models.CharField(max_length=20, null=True)
@@ -168,6 +170,7 @@ class TradingHistory(models.Model):
     total_cost = models.FloatField(
         null=True, help_text='including brokerage cost')
     last_price = models.FloatField(null=True, blank=True)
+    comment = models.CharField(max_length=30,blank=True)
     market_value = models.FloatField(null=True, blank=True)
     available_unit = models.FloatField(null=True, blank=True)
     suggest_sell_date=models.DateField(null=True,blank=True)
@@ -212,7 +215,7 @@ class FindBuySharesLog(models.Model):
     code = models.CharField(max_length=6, null=True)
     market = models.CharField(max_length=6, null=True)
     date_researched = models.DateTimeField(null=True)
-    breakpoint = models.DateField(null=True)
+    breakpoint_date = models.DateField(null=True)
     total_value = models.FloatField(null=True)
     open = models.FloatField(null=True)
     close = models.FloatField(null=True)
@@ -224,6 +227,9 @@ class FindBuySharesLog(models.Model):
     ema5=models.FloatField(null=True)
     sma5 = models.FloatField(null=True)
     sma15=models.FloatField(null=True)
+    sma50=models.FloatField(null=True)
+    sma200=models.FloatField(null=True)
+    diff_to_sma200=models.FloatField(null=True)
     close_diffto_ema13 = models.FloatField(null=True)
     diff_ema5_sma15=models.FloatField(null=True)
     asxsector = models.ForeignKey(
@@ -241,6 +247,9 @@ class FindBuySharesLog(models.Model):
     reach20percent_date = models.DateField(null=True,blank=True)
     reach20percent_no_days = models.IntegerField(null=True,blank=True)
     reach20percent_day_price = models.FloatField(null=True,blank=True)
+    reach39percent_date = models.DateField(null=True,blank=True)
+    reach39percent_no_days = models.IntegerField(null=True,blank=True)
+    reach39percent_day_price = models.FloatField(null=True,blank=True)
     highestprice_date = models.DateField(null=True,blank=True)
     reachHighest_no_days = models.IntegerField(null=True,blank=True)
     highestprice_day_price = models.FloatField(null=True,blank=True)
@@ -256,14 +265,14 @@ class FindBuySharesLog(models.Model):
 
 
     def __str__(self):
-        return "%s .%s [%s]-found on [%s] sector [%s] highest return percent [%s] within [%s] days,lowest return percent [%s] within [%s] days" % (self.code, self.market, self.breakpoint, self.date_researched, self.asxsector.sector_code, str(self.highest_return_percent), self.reachHighest_no_days, str(self.lowest_return_percent), self.reachLowest_no_days)
+        return "%s .%s [%s]-found on [%s] sector [%s] highest return percent [%s] within [%s] days,lowest return percent [%s] within [%s] days" % (self.code, self.market, self.breakpoint_date, self.date_researched, self.asxsector.sector_code, str(self.highest_return_percent), self.reachHighest_no_days, str(self.lowest_return_percent), self.reachLowest_no_days)
 
 class FindBuySharesIndicatorLog(models.Model):
     logid = models.ForeignKey(
         FindBuySharesLog, null=True, on_delete=models.SET_NULL)
     code = models.CharField(max_length=6, null=True)
     market = models.CharField(max_length=6, null=True)
-    breakpoint = models.DateField(null=True)
+    breakpoint_date = models.DateField(null=True)
     indicator_name= models.CharField(max_length=200, null=True,blank=True)
     condition=models.CharField(max_length=600, null=True,blank=True)
     comment=models.CharField(max_length=1000, null=True,blank=True)

@@ -4,9 +4,12 @@ from datetime import datetime as dt
 from typing import Collection
 import pandas as pd
 import math
+import numpy as np
+import json
+import csv
 
 from pandas.core import series
-from shares.commonclasses import Indicator
+from shares.commonclasses import Indicator, TrendAngle
            
 def above5daysSMA(close):
     sma_5 = close.rolling(window=5).mean()
@@ -61,12 +64,117 @@ def comparePrevious(diff, compareDate, noOfDays, printDetails):
 
     if (isbreak):
         if (printDetails):
-            print(f"{compareDate} is breakpoint? {isbreak}")
+            print(f"{compareDate} is breakpoint_date? {isbreak}")
     return isbreak
 
+
+# sma200 now is uptrend or flat less than 5% degree uptrend, or less than 18.5% difference from high, 8% difference from low),
+def comparePreviousSma200(f, asxcode,compareDate,sma200, noOfDays=180, maxDiffPercentHigh=19,maxDiffPercentLow=8):
+    isGoodTrend=False
+    startingDate = compareDate+datetime.timedelta(days=noOfDays*-1)
+    sma200_comparing=sma200.loc[startingDate:compareDate]
+    
+    highest = sma200_comparing.max()
+    lowest =  sma200_comparing.min()
+    diffSma200High = (highest-sma200.loc[compareDate])/sma200[compareDate]*100
+    diffSma200Low = (sma200.loc[compareDate]-lowest)/lowest*100
+    fromDate = compareDate + datetime.timedelta(days=-7)
+    endDate = compareDate+ datetime.timedelta(days=-1)
+    compare7 = f.loc[fromDate:endDate]['High']
+    previousLoc = compare7.tail(1)
+    aboveDays = (compare7-sma200).loc[lambda x:x>0]
+    #sma200Trend = trendline(sma200_comparing)
+    maxAngle=7
+    j = 0
+    anglesList = []
+    exceedingMax = False
+    #calculate angle using previous day
+    for index,value in sma200_comparing.items():
+        if index==endDate:
+            break
+        calAngle=get_angle(endDate,previousLoc[0],index,value,anglesList)
+        if (calAngle>=maxAngle and calAngle<100):
+            exceedingMax = True
+    
+    if (len(aboveDays)<=0 and abs(diffSma200High)< maxDiffPercentHigh 
+        and abs(diffSma200Low)< maxDiffPercentLow and not exceedingMax):
+        isGoodTrend = True
+        csvAnglesList(anglesList,asxcode,compareDate)
+    return isGoodTrend
+
+# calculate trend line angle
+def trendline(df):
+    index=[1,2,3,4]
+    data=[1,2,3,4]
+    angle_radians = math.atan2(data,index)
+    angle_degree= math.degrees(angle_radians)
+    trend_degree = degree
+    x = df.index.astype(int) / 10**9 #convert datetime to timestamp
+    coeffs = np.polyfit(x,df,degree)
+    trend_degree = degree
+    slope = coeffs[-2]
+    return float(slope)
+
+#calculate abs angle
+def get_angle(x1,y1,x2,y2,anglesList):
+    months=[6,5.5,5,4.5,4,3.5,3,2.5,2,1.5,1,0.5]
+    calMonths = find_closest_number(months,abs(x2-x1).days/30)
+    calDegree =  math.degrees(math.atan2(abs(y2-y1), calMonths))
+    #trendAngle = TrendAngle(x1,x2,y1,y2,calMonths,calDegree)
+    #anglesList.concat(trendAngle)
+    #end_point=(y1,y2)
+    end_point=(1,y2)
+    #reference_point=(0,0)
+    reference_point=(0,y1)
+    angle_radians = np.arctan2(end_point[1]-reference_point[1],end_point[0]-reference_point[0])
+    #angle_radians = np.arctan2(y2-y1,calMonths)
+    angle_degrees = np.degrees(angle_radians)
+    if (angle_degrees<0):
+        angle_degrees+=360
+    calDegree = angle_degrees
+    trendAngle = TrendAngle(x1,x2,y1,y2,calMonths,calDegree)
+    anglesList = pd.concat([anglesList,trendAngle],ignore_index=True)
+
+    return calDegree
+
+def jsonAnglesList(anglesList,asxcode,breakingDate):
+    json_data=json.dumps([obj.__dict__ for obj in anglesList])
+
+    #export to json dat to a file
+    with open('./debugdata/'+asxcode+breakingDate.strftime('%Y-%m-%d')+'.json','w+') as file:
+        file.write(json_data)
+
+def csvAnglesList(anglesList,asxcode,breakingDate):
+    json_data=json.dumps([obj.__dict__ for obj in anglesList])
+    data = json.loads(json_data)
+    csv_filename='./debugdata/'+asxcode+breakingDate.strftime('%Y-%m-%d')+'.csv'
+
+    #export to json dat to a file
+    if isinstance(data, list) and all(isinstance(item, dict) for item in data):
+        keys = data[0].keys() if data else []
+        with open(csv_filename, 'w+', newline='') as csvfile:
+            writer = csv.DictWriter(csvfile, fieldnames=keys)
+            writer.writeheader()
+            writer.writerows(data)
+ 
+def find_closest_number(arr, target):
+    closest_number = arr[0]  # Assume first element is closest initially
+    min_difference = abs(target - closest_number)  # Initialize minimum difference
+
+    for number in arr:
+        difference = abs(target - number)
+        if difference < min_difference:
+            min_difference = difference
+            closest_number = number
+
+    return closest_number
+
+def timestamp_to_seconds(timestamp):
+    baseStamp = pd.Timestamp(year=1970,month=1,day=1)
+    calSeconds = (timestamp-baseStamp).total_seconds()
+    return calSeconds
+
 # compare current days is ema5>sma15
-
-
 def compareCurrent(diff, compareDate, noOfDays, printDetails):
     fromDate = compareDate + datetime.timedelta(days=noOfDays)
     endDate = compareDate + datetime.timedelta(days=noOfDays)
@@ -82,6 +190,32 @@ def compareCurrent(diff, compareDate, noOfDays, printDetails):
 
     return isbreak
 
+def aboveAverageTotalValue(f,compareDate,noOfDays=200,minAverageValue=100000,minTradingValue=60000):
+    fromDate = compareDate + datetime.timedelta(days=noOfDays*-1)
+    floc = f.loc[fromDate:compareDate]
+    currLoc = f.loc[compareDate]
+    totalValue = sum(floc['High']*floc['Volume'])
+    averageValue   = totalValue /len(floc)
+    tradingValue =currLoc['High'] * currLoc['Volume']
+    isAbove = False
+    if averageValue > minAverageValue and tradingValue>minTradingValue:
+        isAbove = True
+
+    return isAbove
+#high-low>10.1%, skip
+def compareHighLow(f,compareDate,maxDiffPercent=10.1):
+    withinRange = False
+    compareF = f.loc[compareDate]
+    if compareF is None:
+        return withinRange
+    
+    diffPercent = (compareF['High']-compareF['Low'])/compareF['Low'] * 100
+    if diffPercent >= maxDiffPercent:
+        withinRange = False
+    else:
+        withinRange = True
+
+    return withinRange
 """find 5 days average difference with 25 days average less than 0.5%"""
 
 
@@ -309,11 +443,11 @@ def isSmallCross(f, compareDate, printDetails,indicators):
         print(
             f"close value is {close}, open value is {open}, high value is {high}, low value is {low}")
     if (close == open and high >= close and (close-low)/low < 0.05 and not (high == low == open)):
-        breakpoint = compareDate.date()
+        breakpoint_date = compareDate.date()
         condition='close == open and high >= close and (close-low)/low < 0.05 and not (high == low == open)'
         indicatorName='isSmallCross'
         comment = f"small cross appeared on {compareLoc}"
-        indicator = Indicator(breakpoint,indicatorName,condition,comment)
+        indicator = Indicator(breakpoint_date,indicatorName,condition,comment)
         indicators.append(indicator)
         print(f"{comment}")
         iscross = True
@@ -434,11 +568,11 @@ def isSmallUpCrossDay(f, compareDate, printDetails,indicators):
         and (low < open
              and (high-low)/low >= 0.03
              and (high-low)/low <= 0.06)):
-        breakpoint = compareDate.date()
+        breakpoint_date = compareDate.date()
         condition='open == close and (low < open and (high-low)/low >= 0.03 and (high-low)/low <= 0.06)'
         indicatorName='isSmallUpCross'
         comment =f"compareDate {compareDate} 是小十字阳线,open price {open}, low price {low},high price {high}"
-        indicator = Indicator(breakpoint,indicatorName,condition,comment)
+        indicator = Indicator(breakpoint_date,indicatorName,condition,comment)
         indicators.append(indicator)
         isSmallUpCross = True
 
@@ -494,11 +628,11 @@ def isSmallChimneyDay(f, compareDate, printDetails,indicators):
     if (open == low and close > open
         and (high-low)/low >= 0.085
             and (high-low)/low < 0.1):
-        breakpoint = compareDate.date()
+        breakpoint_date = compareDate.date()
         condition='open == low and close > open and (high-low)/low >= 0.085 and (high-low)/low < 0.1'
         indicatorName='isSmallChimney'
         comment = f"compareDate {compareDate} 是小烟囱open price {open}, low price {low},high price {high}"
-        indicator = Indicator(breakpoint,indicatorName,condition,comment)
+        indicator = Indicator(breakpoint_date,indicatorName,condition,comment)
         indicators.append(indicator)
         isSmallChimney = True
 
@@ -536,11 +670,11 @@ def isSmallUpDingDay(f, compareDate, printDetails,indicators):
         and high > open
         and (high-low)/low > 0.028
         and (high-low)/low < 0.08):
-        breakpoint = compareDate.date()
+        breakpoint_date = compareDate.date()
         condition='(open == low or ((open-low)/low >= 0 and (open-low)/low < 0.025)) and (open == close or ((close-open)/open >= 0 and (close-open)/open < 0.015)) and high > open and (high-low)/low > 0.028 and (high-low)/low < 0.08'
         indicatorName='isSmallUpDing'
         comment=f"compareDate {compareDate} 是小上丁线open price {open}, low price {low},high price {high}"
-        indicator = Indicator(breakpoint,indicatorName,condition,comment)
+        indicator = Indicator(breakpoint_date,indicatorName,condition,comment)
         indicators.append(indicator)
         isSmallUpDing = True
 
@@ -619,11 +753,11 @@ def isSmallBaldCandleDay(f, compareDate, printDetails,indicators):
         # or (chkLoc['High']-chkLoc['Close']/chkLoc['Close']<0.006))
         and (high-low)/low < 0.03
             and (high-low)/low > 0.005):
-        breakpoint = compareDate.date()
+        breakpoint_date = compareDate.date()
         condition='close > open and open == low and high == close and (high-low)/low < 0.03 and (high-low)/low > 0.005'
         indicatorName='isSmallBaldCandle'
         comment=f"compareDate {compareDate} 是小光头阳蜡烛open price {open}, low price {low},high price {high}"
-        indicator = Indicator(breakpoint,indicatorName,condition,comment)
+        indicator = Indicator(breakpoint_date,indicatorName,condition,comment)
         indicators.append(indicator)
         isSmallBaldCandle = True
 
@@ -657,11 +791,11 @@ def isSmallGreenTailDay(f, compareDate, printDetails,indicators):
         and (close-low)/low < 0.15
         and (high-close)/close < 0.1
         and (high-close)/close > 0.03):
-        breakpoint = compareDate.date()
+        breakpoint_date = compareDate.date()
         condition='close > open and high > close and (close-low)/low > 0.05 and (close-low)/low < 0.15 and (high-close)/close < 0.1 and (high-close)/close > 0.03'
         indicatorName='isSmallGreenTail'
         comment=f"compareDate {compareDate} 是小阳线open price {open}, low price {low},high price {high}"
-        indicator = Indicator(breakpoint,indicatorName,condition,comment)
+        indicator = Indicator(breakpoint_date,indicatorName,condition,comment)
         indicators.append(indicator)
         isSmallGreenTail = True
 
@@ -695,7 +829,7 @@ def isSmallBaldGreenDay(f, compareDate, printDetails,indicators):
         and close > open
         and (high-low)/low > 0.06
             and (high-low)/low < 0.08):
-        breakpoint = compareDate.date()
+        breakpoint_date = compareDate.date()
         condition='open > low and (open-low)/low < 0.005  and close > open and (high-low)/low > 0.06 and (high-low)/low < 0.08'
         indicatorName='isSmallBaldGreen'
         comment =f"compareDate {compareDate} 是小光头阳线open price {open}, low price {low},high price {high}"
@@ -733,12 +867,12 @@ def isSmallTailGreenDay(f, compareDate, printDetails,indicators):
         and low < open
         and (high-low)/low > 0.02
         and (high-low)/low< 0.06):
-        breakpoint = compareDate.date()
+        breakpoint_date = compareDate.date()
         condition='close > open and high == close and low < open and (high-low)/low > 0.02 and (high-low)/low< 0.06'
         indicatorName='isSmallTailGreen'
         comment =f"compareDate {compareDate} 是小尾巴阳线(close>open,high=close，(high-low)<6%,open price {open}, low price {low},high price {high}"
-        indicator = Indicator(breakpoint,indicatorName,condition,comment)
-        indicators.append(indicator)
+        indicator = Indicator(breakpoint_date,indicatorName,condition,comment)
+        indicators.concat(indicator)
         isSmallTailGreen = True
 
     if (printDetails):
@@ -1152,7 +1286,7 @@ def volumeIncreasePreviousDays(f, compareDate, noOfDays, changePercent=0.8):
 
 
 """ Bub
-Breakpoint	Chart	condition
+breakpoint_date	Chart	condition
 3/6/2021		1. Sma15>ema13, previous 10 days, sma15<ema13
 		2. 上丁线 close=open=low, high >open,(high-low)>4%,high-low<8%
 		3. Volume didn't increase too much
@@ -1268,7 +1402,7 @@ def recentSma5AboveEma13(f, close, compareDate, noOfDays, asxcode, asxindex, res
                 isSmallGreenTailDay(f, above[0], False,rowIndicators)
                 #isSmallUpDingDay(f, above[0], False,indicators)
                 if rowIndicators:
-                    print(f"found recent breakpoint {above[0]}")
+                    print(f"found recent breakpoint_date {above[0]}")
                     floc = f.loc[above[0]]
                     ema5 = ema_5.loc[above[0]]
                     ema13 = ema_13.loc[above[0]]
@@ -1280,7 +1414,7 @@ def recentSma5AboveEma13(f, close, compareDate, noOfDays, asxcode, asxindex, res
                     # suggestBuyprice = round(
                     #     (floc['High']-floc['Low'])/2+floc['Low'], 3)
                     suggestBuyprice = CalBuyPrice(f,above[0],useMinPrice)
-                    # resultColumn=['Asxcode','BreakPoint','TotalValue','Close','High','Low','Sector']
+                    # resultColumn=['Asxcode','breakpoint_date','TotalValue','Close','High','Low','Sector']
                     indicator = rowIndicators[0]
                     resultrows.extend([asxcode, above[0].date(), floc['Close']*floc['Volume'], floc['Open'], floc['Close'],
                                       floc['High'], floc['Low'], int(floc['Volume']), 
@@ -1297,7 +1431,7 @@ def recentSma5AboveEma13(f, close, compareDate, noOfDays, asxcode, asxindex, res
 
 
 """ Bub
-Breakpoint	Chart	condition
+breakpoint_date	Chart	condition
 3/6/2021		1. Sma15>ema13, previous 10 days, sma15<ema13
 		2. 上丁线 close=open=low, high >open,(high-low)>4%,high-low<8%
 		3. Volume didn't increase too much
@@ -1331,7 +1465,7 @@ def findSma5AboveEma13(f, close, printDetails, asxcode, asxindex, dfresult,indic
     aboveSma15 = diff_ema5_sma_15.loc[lambda x: x > 0]
 
     foundRecent = False
-    resultColumn = ['Asxcode', 'BreakPoint', 'TotalValue', 'Open', 'Close', 'High',
+    resultColumn = ['Asxcode', 'breakpoint_date', 'TotalValue', 'Open', 'Close', 'High',
                     'Low', 'Volume', 
                     'EMA13','EMA26','SMA5', 'Diff%toEMA13',
                     'EMA5','SMA15','DiffEMA5toSMA15',
@@ -1389,7 +1523,7 @@ def findSma5AboveEma13(f, close, printDetails, asxcode, asxindex, dfresult,indic
                 isSmallGreenTailDay(f, above[0], False,rowIndicators)
                 #isSmallUpDingDay(f, above[0], False,indicators)
                 if (rowIndicators):
-                    print(f"found recent breakpoint {above[0]}")
+                    print(f"found recent breakpoint_date {above[0]}")
                     floc = f.loc[above[0]]
                     ema13 = ema_13.loc[above[0]]
                     ema26 = ema_26.loc[above[0]]
@@ -1399,7 +1533,7 @@ def findSma5AboveEma13(f, close, printDetails, asxcode, asxindex, dfresult,indic
                     ema13Diff = round((sma5-ema13)/ema13*100, 3)
                     ema5Diff = round(ema5-sma15,3)
                     suggestBuyprice = CalBuyPrice(f,above[0],useMinPrice)
-                    # resultColumn=['Asxcode','BreakPoint','TotalValue','Close','High','Low','Sector']
+                    # resultColumn=['Asxcode','breakpoint_date','TotalValue','Close','High','Low','Sector']
                     #i=0
                     for indicator in rowIndicators:
                         resultrows.extend([asxcode, above[0].date(), floc['Close']*floc['Volume'], floc['Open'], floc['Close'],floc['High'],
@@ -1410,7 +1544,7 @@ def findSma5AboveEma13(f, close, printDetails, asxcode, asxindex, dfresult,indic
                                       indicator.indicatorName,indicator.condition,indicator.comment])
                         a_series = pd.Series(resultrows, index=dfresult.columns)
                         #a_series = pd.Series(resultrows, index=i)
-                        dfresult = dfresult.append(a_series, ignore_index=True)
+                        dfresult = pd.concat([a_series,dfresult], ignore_index=True)
                         indicatorResults.append(indicator)
 
                         resultrows.clear()
@@ -1419,6 +1553,263 @@ def findSma5AboveEma13(f, close, printDetails, asxcode, asxindex, dfresult,indic
                     aboveAverage = True
 
     return dfresult
+
+
+#1. sma200 above sma50
+#2. high just above sma200,  (sma200 before is downtrend, now is uptrend or flat, less than 5% degree), 
+#3 .before high is below sma200, buy it at 2% of previous close price(just buy it next day, maximum is 2% of previous close price)
+#(before is below sma200, 
+#(no need this condition: and sma200 is not downtrend within last 3 days),
+#4.sma200 is not big uptrend before for more than 5 days (degree more than 7%)
+#5. if high-low >=8% then skip
+
+#6. previous 6 trading days no two days has 上丁线 (open=close=low, high>open more then 2.5%)
+#7. if sma200 is downtrend, can't be bold (close=high, open=low)
+#8 average trade value for last 200 days>60,000
+
+def findBreakSma200(f, close, asxcode, asxindex, dfresult):
+    sma_200 = close.rolling(window=200).mean()
+    sma_50 = close.rolling(window=50).mean()
+
+    
+    diff_200 = sma_200-sma_50
+    sma200AboveSma50 = diff_200.loc[lambda x: x>0]
+    
+  
+    foundRecent = False
+    resultColumn=['Asxcode','breakpoint_date','TotalValue','Open','Close','High','Low','Volume'
+                  ,'sma50','sma200','Diff%tosma200',
+                  'Sector','SuggestBuyPrice','Comment']
+    for above in sma200AboveSma50.iteritems():
+        aboveAverage = False
+        resultrows = []
+        rowIndicators = []
+        currentPrice = f.loc[above[0]]
+        previousPrice = f.iloc[f.index.get_loc(above[0])-1]
+        previousPrice2 = f.iloc[f.index.get_loc(above[0])-2]
+
+        if currentPrice is None:
+            continue
+        
+        #9 breakday close>open
+        if (currentPrice['Close'] <= currentPrice['Open']):
+            continue
+
+        #previous two days close>=open
+        if (previousPrice['Close'] < previousPrice['Open']
+            or previousPrice2['Close'] < previousPrice2['Open']):
+            continue
+
+        #2. high must above sma200, 
+        if currentPrice['High'] < sma_200.loc[above[0]]:
+            continue
+
+        #8 average trade value>60,000
+        if not aboveAverageTotalValue(f,above[0]):
+            continue
+
+        #5. if high-low >=8% then skip
+        if not compareHighLow(f,above[0]):
+            continue
+
+        #3. sma200 within 6 month, current point to highest point is not too downtrend, slope less than 5% degree), 
+        #4 .before high is below sma200,
+        if not comparePreviousSma200(f,asxcode,above[0],sma_200):
+            continue
+        
+        print(f"found recent breakpoint_date {above[0]}")
+        floc = f.loc[above[0]]
+        sma50current = sma_50.loc[above[0]]
+        sma200current = sma_200.loc[above[0]]
+        sma200Diff = round(currentPrice['High']-sma_200.loc[above[0]]);
+
+        suggestBuyprice = currentPrice['Close'] + (currentPrice['High']-sma200current)*0.38
+        resultrows.extend([asxcode, above[0].date(), floc['Close']*floc['Volume'], floc['Open'], floc['Close'],floc['High'],
+                                floc['Low'], int(floc['Volume']), 
+                            sma50current,sma200current,sma200Diff,
+                            asxindex, suggestBuyprice,
+                            'buy next day with any price'])
+        a_series = pd.Series(resultrows, index=dfresult.columns)
+
+        dfresult = pd.concat([a_series,dfresult], ignore_index=True)
+
+    return dfresult
+
+#SMA50 above sma200
+#sma50 below or close sma200 for more than 40days (diff less than 3%)
+#has previous breakpoint_date(only one), above sma200, then fall back below sma200 within 2 month
+#excluding shares thinly traded, one month has more than 5 days, trading value<70,000
+#shares outstanding <3Billion
+
+#一周内有放量， 价升，量升（以前的3倍）
+
+#or sma50 below sma200 but very close less than 5% for more than 3 month, it's optional has previous breakpoint_date
+
+def findSma50BreakSma200(f, close, asxcode, asxindex, dfresult):
+    sma_200 = close.rolling(window=200).mean()
+    sma_50 = close.rolling(window=50).mean()
+
+    
+    diff_50 = sma_50-sma_200
+    # Define the lambda function
+    compare_percentage = lambda current, previous: ((current - previous) / previous) * 100 if previous != 0 else None
+    #sma50AboveSma200 = diff_50.loc[lambda x,y: abs(x-y)/x>3]
+    compare50Sma200 = diff_50.rolling(window=2).apply(lambda x: compare_percentage(x[1], x[0]))
+    sma50AboveSma200 = compare50Sma200.loc[lambda x: x>3]
+  
+    foundRecent = False
+    resultColumn=['Asxcode','breakpoint_date','TotalValue','Open','Close','High','Low','Volume'
+                  ,'sma50','sma200','Diff%tosma200',
+                  'Sector','SuggestBuyPrice','Comment']
+    previousIndex = -1
+    for above in sma50AboveSma200.iteritems():
+        aboveAverage = False
+        resultrows = []
+        rowIndicators = []
+        currentPrice = f.loc[above[0]]
+        currentIndex_50 = sma_50.index.get_loc(above[0])
+        #only check the first break
+        if (currentIndex_50 - previousIndex == 1):
+            previousIndex = currentIndex_50
+            continue
+        previousPrice_40 = f.iloc[f.index.get_loc(above[0])-40:f.index.get_loc(above[0])]
+        compareSma200 = sma_200.iloc[sma_200.index.get_loc(above[0])-40:sma_200.index.get_loc(above[0])]
+        compareSma50 = sma_50.iloc[sma_50.index.get_loc(above[0])-40:sma_50.index.get_loc(above[0])]
+        previousIndex = currentIndex_50
+
+        #sma50 below or close sma200 for more than 40days (diff less than 3%)
+        if not belowWithinDays(compareSma200,compareSma50):
+            continue
+        
+        #2 breakday close>open
+        if (currentPrice['Close'] <= currentPrice['Open']):
+            continue
+
+        #3 previous 40 only have one break
+        if not findOneBreakPrevious(compareSma200,previousPrice_40):
+            continue
+
+        print(f"found recent breakpoint_date {above[0]}")
+        floc = f.loc[above[0]]
+        sma50current = sma_50.loc[above[0]]
+        sma200current = sma_200.loc[above[0]]
+        sma200Diff = round(currentPrice['High']-sma_200.loc[above[0]]);
+
+        suggestBuyprice = currentPrice['Close'] + (currentPrice['High']-sma200current)*0.38
+        resultrows.extend([asxcode, above[0].date(), floc['Close']*floc['Volume'], floc['Open'], floc['Close'],floc['High'],
+                                floc['Low'], int(floc['Volume']), 
+                            sma50current,sma200current,sma200Diff,
+                            asxindex, suggestBuyprice,
+                            'buy next day with any price'])
+        a_series = pd.Series(resultrows, index=dfresult.columns)
+
+        dfresult = pd.concat([a_series,dfresult], ignore_index=True)
+
+    return dfresult
+
+#sma50 below sma200(or diff <3%) at least 40 days
+def belowWithinDays(sma200,sma50):
+    isBelow = True
+    for index,row in sma50.iteritems():
+        if sma200.loc[index]> sma50.loc[index]:
+            continue
+
+        diffPercent = abs(sma200.loc[index]- sma50.loc[index])/sma200.loc[index]*100
+        if (diffPercent<3):
+            continue
+
+        isBelow = False
+        break
+
+    return isBelow
+
+def findOneBreakPrevious(sma200,previousPrices):
+    diff_high = (previousPrices['High']-sma200)/sma200*100
+    diff_low = (previousPrices['Low']-sma200)/sma200*100
+    #break >5%
+    above = diff_high.loc[lambda x:x>5]
+    below = diff_high.loc[lambda x:x<0]
+    breakcount = 0
+    #only record the highest one, for the continous one, only pick the last one
+    highest = pd.Series([])
+    i=0
+    timestamps = []
+    values = []
+    for index,row in above.iteritems():
+        currentIndex = previousPrices.index.get_loc(index)
+        if i == 0:
+           previousIndex = currentIndex
+           previousAboveIndex = index
+           i+=1
+           continue 
+
+        #make sure last one will write to highest as well   
+        if (currentIndex-previousIndex==1 and i != len(above)-1):
+            previousIndex = currentIndex    
+            previousAboveIndex = index
+            i+=1
+            continue
+
+        timestamps.concat(previousAboveIndex)
+        values.concat(above[previousAboveIndex])
+        previousIndex = currentIndex  
+        previousAboveIndex =index
+        i+=1
+
+    highest = pd.Series(values,index=pd.to_datetime(timestamps))
+    
+     #only record the lowest one, for the continous one, only pick the last one
+    lowest = pd.Series([])
+    timestamps = []
+    values = []
+    i = 0
+    for index,row in below.iteritems():
+        currentIndex = previousPrices.index.get_loc(index)
+        if i == 0:
+           previousIndex = currentIndex
+           previousBelowIndex = index
+           i+=1
+           continue 
+
+
+        if (currentIndex-previousIndex==1 and i != len(below)-1):
+            previousIndex = currentIndex    
+            previousBelowIndex=index
+            i+=1
+            continue
+
+        timestamps.concat(previousBelowIndex)
+        values.concat(below[previousBelowIndex])
+        previousIndex = currentIndex  
+        previousBelowIndex = index
+        i+=1
+    
+    if (len(values)>0):
+        lowest = pd.Series(values,index=pd.to_datetime(timestamps))
+
+    if len(lowest)>0:
+        for index, row in highest.iteritems():
+            belowIndexes = lowest.index[lowest.index>index]
+            
+            i = 0
+            for belowI in belowIndexes:
+                if i == 0:
+                    breakcount+=1
+                    previousBelowIndex = previousPrices.index.get_loc(belowI)
+                    i+=1
+                    continue
+
+                i+=1
+                if (previousPrices.index.get_loc(belowI) - previousBelowIndex>5):
+                    breakcount+=1
+                    
+    #set findBreak
+    findBreak = False
+    if (breakcount==1):
+       findBreak = True
+    return findBreak
+        
+
 
 # must sma_5>ema13
 # High+low/2-ema13<0.1, and low<ema13, previous 5 days,3 days are up(close>=open), and return>=20%
@@ -1471,7 +1862,8 @@ def findSellPoint(f, close, startDate, compareDate, asxcode, asxindex, dfresult,
             chkLoc['Volume']), chkLoc_13[0], ema13Diff, asxindex, boughtPrice, sellprice, percentReturn, 'sma50 below sma200，must sell at high-(high-low)*0.38 price ' + str(sellprice)
             ])
         a_series = pd.Series(resultrows, index=dfresult.columns)
-        dfresult = dfresult.append(a_series, ignore_index=True)
+        #dfresult = dfresult.concat(a_series, ignore_index=True)
+        dfresult = pd.concat([a_series,dfresult],ignore_index=True)
 
     if (not above13):
         return dfresult
@@ -1496,7 +1888,7 @@ def findSellPoint(f, close, startDate, compareDate, asxcode, asxindex, dfresult,
             chkLoc['Volume']), chkLoc_13[0], ema13Diff, asxindex, boughtPrice, sellprice, percentReturn, 'isBigDownGapDay，跳空，must sell (close-low)*0.25+low=' + str(sellprice)
             ])
         a_series = pd.Series(resultrows, index=dfresult.columns)
-        dfresult = dfresult.append(a_series, ignore_index=True)
+        dfresult = pd.concat([a_series,dfresult], ignore_index=True)
 
  
 
@@ -1520,7 +1912,7 @@ def findSellPoint(f, close, startDate, compareDate, asxcode, asxindex, dfresult,
         resultrows.extend([asxcode, compareDate.date(), chkLoc['Close']*chkLoc['Volume'], chkLoc['Open'], chkLoc['Close'], chkLoc['High'], chkLoc['Low'], int(chkLoc['Volume']),
                           chkLoc_13[0], diffema13*100, asxindex, boughtPrice, sellprice, percentReturn, "on %s High+low/2 less than ema13,previous 5 days,3 days are up,suggest to sell" %(compareDate.strftime("%d/%m/%Y"))])
         a_series = pd.Series(resultrows, index=dfresult.columns)
-        dfresult = dfresult.append(a_series, ignore_index=True)
+        dfresult = pd.concat([a_series,dfresult], ignore_index=True)
 
     return dfresult
 

@@ -41,9 +41,10 @@ def refreshTrades(request, accountid):
 
 def refreshHoldings(request, accountid):
     holdings = TradingHistory.objects.filter(available_unit__gt=0,account_id=accountid)
+    # after upgrade, calculateTrade cause date issue
     for trade in holdings:
-        calculateTrade(trade)
-        trade.save()
+         calculateTrade(trade)
+         trade.save()
 
     context = refreshContext(accountid)
     return context
@@ -108,6 +109,7 @@ def createTrade(request, accountid):
         form = TradeForm(request.POST)
         if (form.is_valid):
             trade = form.save()
+            
             calculateTrade(trade)
             trade.save()
             return redirect('/shares/home/'+accountid + '/')

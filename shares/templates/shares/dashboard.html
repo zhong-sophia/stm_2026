@@ -30,7 +30,7 @@
           <th>Target$</th>
           <th>Last$</th>
           <th>Hold days</th>
-          <th>Suggest Sell</th>
+          <th>Comment</th>
           <th>Profit/Loss$</th>
           <th>P/L%</th>
           <th>Update</th>
@@ -50,11 +50,12 @@
           {%else%}
           <td>{{holding.days1_held}}</td>
           {%endif%}
-          {% if holding.suggest_sell_price is not None and  holding.suggest_sell_price > 0 %}
+          {% comment %} {% if holding.suggest_sell_price is not None and  holding.suggest_sell_price > 0 %}
           <td class="negative-Figure">{{ holding.suggest_sell_price}} {{holding.suggest_sell_comment}}</td>
           {%else%}
           <td>  </td>
-          {%endif%}
+          {%endif%} {% endcomment %}
+          <td>{{holding.comment}}</td>
           {% if holding.profit_loss < 0 %}
           <td class='text-center negative-Figure'>{{holding.profit_loss|intcomma}}</td>
           {%else%}

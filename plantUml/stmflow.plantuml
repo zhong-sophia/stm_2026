@@ -1,0 +1,3 @@
+@startuml STM
+A -> B: Hello world
+@enduml

@@ -4,7 +4,7 @@ from django.forms.fields import DateField
 from .models import *
 from django import forms
 from django.conf import settings
-from bootstrap_datepicker_plus import DatePickerInput
+from bootstrap_datepicker_plus.widgets import DatePickerInput
 
 
 localformat='%d/%m/%Y'
@@ -22,10 +22,10 @@ class TradeForm(ModelForm):
         'market_value','sell_indicator')
         #localized_fields ='__all__'
         widgets={
-            'date_bought':DatePickerInput(format=localformat),
-            'date1_sold':DatePickerInput(format=localformat),
-            'date2_sold':DatePickerInput(format=localformat),
-            'date3_sold':DatePickerInput(format=localformat)
+            'date_bought':DatePickerInput(options={"format": "DD/MM/YYYY"}),
+            'date1_sold':DatePickerInput(options={"format": "DD/MM/YYYY"}),
+            'date2_sold':DatePickerInput(options={"format": "DD/MM/YYYY"}),
+            'date3_sold':DatePickerInput(options={"format": "DD/MM/YYYY"})
         }
         # help_texts={
         #     'days1_held':'>= 365/366 days capital gain discount applies'
@@ -37,7 +37,7 @@ class CashForm(ModelForm):
         model=CashFlow
         fields='__all__'
         widgets={
-            'date_transaction':DatePickerInput(format=localformat)
+            'date_transaction':DatePickerInput(options={"format": "DD/MM/YYYY"})
         }
 
 

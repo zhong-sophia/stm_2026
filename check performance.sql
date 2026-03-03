@@ -20,18 +20,18 @@
  --delete from shares_findbuysharesindicatorlog
   
 
--- select strftime('%Y',breakpoint),strftime('%m',breakpoint),count(*)  from shares_findbuyshareslog
--- group by strftime('%Y',breakpoint),strftime('%m',breakpoint)
--- order by breakpoint desc
+-- select strftime('%Y',breakpoint_date),strftime('%m',breakpoint_date),count(*)  from shares_findbuyshareslog
+-- group by strftime('%Y',breakpoint_date),strftime('%m',breakpoint_date)
+-- order by breakpoint_date desc
 
 -- select *  from shares_findbuyshareslog
 -- where reach15percent_no_days>=1 and reach15percent_no_days<=60
 -- 
--- order by breakpoint desc
+-- order by breakpoint_date desc
 
 -- select 
--- code,breakpoint,suggest_buy_price,reach_suggest_buy_price_no_days,lowest_return_percent,reachLowest_no_days,reach15percent_no_days,reach15percent_day_price,reach20percent_date,reach20percent_no_days,reach20percent_no_days, highest_return_percent,reachHighest_no_days
--- --strftime('%Y',breakpoint),strftime('%m',breakpoint),count(*)   
+-- code,breakpoint_date,suggest_buy_price,reach_suggest_buy_price_no_days,lowest_return_percent,reachLowest_no_days,reach15percent_no_days,reach15percent_day_price,reach20percent_date,reach20percent_no_days,reach20percent_no_days, highest_return_percent,reachHighest_no_days
+-- --strftime('%Y',breakpoint_date),strftime('%m',breakpoint_date),count(*)   
 -- from shares_findbuyshareslog_SuggestPrice_min_low_previousclose
 -- where 
 -- --reach15percent_no_days>reach_suggest_buy_price_no_days
@@ -43,14 +43,14 @@
 --and reach15percent_no_days<60 
 --and reach15percent_no_days>=1
 --and reach20percent_no_days>=1
---group by strftime('%Y',breakpoint),strftime('%m',breakpoint)
---order by breakpoint desc
+--group by strftime('%Y',breakpoint_date),strftime('%m',breakpoint_date)
+--order by breakpoint_date desc
 -- order by reachLowest_no_days,lowest_return_percent
 
 -- select * from shares_findbuyshareslog
 -- where close > open and high > close and (close-low)/low > 0.05 and (close-low)/low < 0.15 and (high-close)/close < 0.1 and (high-close)/close > 0.03
 -- AND reach20percent_no_days<=62
--- order by strftime('%m',breakpoint)
+-- order by strftime('%m',breakpoint_date)
 
 
 -- select * from shares_findbuyshareslog_SuggestPrice_remove_bigjump a
@@ -59,13 +59,13 @@
 -- and a.reach20percent_no_days>0 
 -- and a.reach20percent_no_days<60
 -- and a.reach_suggest_buy_price_no_days<=a.reach15percent_no_days
--- order by a.breakpoint desc
+-- order by a.breakpoint_date desc
 
 -- select count(*) from shares_findbuyshareslog
 -- where reach15percent_no_days is null
 
--- select a.id,a.code,a.market,a.breakpoint,a.total_value,a.open,a.close,a.high,a.low,a.volume,a.suggest_buy_price,a.asxsector_id,a.highest_return_percent,a.highestprice_date,a.highestprice_day_price,a.reach20percent_date,a.reach20percent_day_price,a.reach20percent_no_days,a.reachHighest_no_days,a.lowest_return_percent,a.lowestprice_day_price,a.reachLowest_no_days,a.lowestprice_date,a.reach_suggest_buy_price_date,a.reach_suggest_buy_price_no_days,a.reach15percent_date,a.reach15percent_day_price,a.reach15percent_no_days,a.reach_suggest_buy_price from shares_findbuyshareslog_SuggestPrice_remove_bigjump a
--- left join  shares_findbuyshareslog b on a.code=b.code and a.breakpoint=b.breakpoint
+-- select a.id,a.code,a.market,a.breakpoint_date,a.total_value,a.open,a.close,a.high,a.low,a.volume,a.suggest_buy_price,a.asxsector_id,a.highest_return_percent,a.highestprice_date,a.highestprice_day_price,a.reach20percent_date,a.reach20percent_day_price,a.reach20percent_no_days,a.reachHighest_no_days,a.lowest_return_percent,a.lowestprice_day_price,a.reachLowest_no_days,a.lowestprice_date,a.reach_suggest_buy_price_date,a.reach_suggest_buy_price_no_days,a.reach15percent_date,a.reach15percent_day_price,a.reach15percent_no_days,a.reach_suggest_buy_price from shares_findbuyshareslog_SuggestPrice_remove_bigjump a
+-- left join  shares_findbuyshareslog b on a.code=b.code and a.breakpoint_date=b.breakpoint_date
 -- where 
 -- a.reach15percent_no_days>0 
 -- and a.reach15percent_no_days<100
@@ -73,7 +73,7 @@
 --  a.reach_suggest_buy_price_no_days<=15
 --  and a.reach_suggest_buy_price_no_days<=a.reach15percent_no_days
 --  and b.code is NULL
--- order by a.breakpoint desc
+-- order by a.breakpoint_date desc
 
 
 -- select *  from shares_findbuyshareslog a

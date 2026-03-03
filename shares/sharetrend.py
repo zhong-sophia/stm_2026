@@ -11,12 +11,20 @@ from pandas.core.frame import DataFrame
 from shares import shareindicator
 from shares.shareindicator import * 
 from django.core import mail
+import os
 
 def getYahooPrice(code,market):
     end=date.today()+datetime.timedelta(days=1)
     start=end + datetime.timedelta(days=-5)
     marketcode = code+'.'+market
     #print(f"code+market is {marketcode}")
+    # cache_file=f"{marketcode}_data_{start}_{end}.csv"
+    
+    # if os.path.exists(cache_file):
+    #     data = pd.read_csv(cache_file, index_col=0,parse_dates=True)
+    # else:
+    #     data=yf.download(marketcode,start,end)
+    #     data.to_csv(cache_file)
     data=yf.download(marketcode,start,end)
     if data.empty:
        return 0.00
@@ -31,10 +39,18 @@ def getYahooDataFrame(code,market,end=date.today()+datetime.timedelta(days=1),no
     marketcode = code.upper()+'.'+market.upper()
     #print(f"code+market is {marketcode}")
     data=yf.download(marketcode,start,end)
+    # cache_file=f"{marketcode}_data_{start}_{end}.csv"
+    
+    # if os.path.exists(cache_file):
+    #     data = pd.read_csv(cache_file, index_col=0,parse_dates=True)
+    # else:
+    #     data=yf.download(marketcode,start,end)
+    #     data.to_csv(cache_file)
+        
     return data
 
 
-""" Sell breakpoint 
+""" Sell breakpoint_date 
 High+low/2<ema13,previous 5 days,3 days are up(close>=open), and return>=20%
 Sell price High+low/2, round down
 
@@ -127,7 +143,7 @@ def checkSellIndicator(*args):
     d['table']=s.render()
     return d
 
-#check sell indicator from start date until end date, find first breakpoint
+#check sell indicator from start date until end date, find first breakpoint_date
 #arg[1]:sharecode
 #args[2]:market
 #args[3]:startdate
@@ -221,25 +237,34 @@ def findShareBySector(*args):
 
     #need to look back 730 days to generate ema13
     noofdays=-730
-    resultColumn=['Asxcode','BreakPoint','TotalValue','Open','Close','High','Low','Volume'
-                  ,'EMA13','EMA26','SMA5','Diff%toEMA13','EMA5','SMA15','DiffEMA5toSMA15',
-                  'Sector','SuggestBuyPrice']
+    
+    # resultColumn=['Asxcode','breakpoint_date','TotalValue','Open','Close','High','Low','Volume'
+    #               ,'EMA13','EMA26','SMA5','Diff%toEMA13','EMA5','SMA15','DiffEMA5toSMA15',
+    #               'Sector','SuggestBuyPrice']
+
+    resultColumn=['Asxcode','breakpoint_date','TotalValue','Open','Close','High','Low','Volume'
+                  ,'sma50','sma200','Diff%tosma200',
+                  'Sector','SuggestBuyPrice','Comment']
+
+
     dfresult = pd.DataFrame(columns=resultColumn)
     for company in sectorcompanies:
         f = getYahooDataFrame(company.code,company.market,end,noofdays)
         resultrows=[]
         indicators=[]
         #recentAbove=recentAbove5daysSMA(f,f['High'],date.today(),-10,company.code,sector,resultrows,False)
-        recentAbove=recentSma5AboveEma13(f,f['High'],end,checkNoofdays,company.code,sector,resultrows,indicators,False)
+        #recentAbove=recentSma5AboveEma13(f,f['High'],end,checkNoofdays,company.code,sector,resultrows,indicators,False)
+        #recentAbove=findBreakSma200(f,f['High'],company.code,sector,resultrows)
+        recentAbove=findSma50BreakSma200(f,f['High'],company.code,sector,resultrows)
         if (recentAbove):
             a_series = pd.Series(resultrows, index = dfresult.columns)
-            dfresult = dfresult.append(a_series,ignore_index=True)
+            dfresult = pf.concat([a_series,dfresult],ignore_index=True)
             print(company.code)
 
     s=dfresult.style.format(thousands=",",precision=3)
     s=s.set_table_attributes('class="table table-bordered"')
     d=dict()
-    d['tag']='Please find below shares reached breakpoint, sma5 just above EMA13,calculate buying price=(High-low)/2+low'
+    d['tag']='Please find below shares reached breakpoint_date'
     d['table']=s.render()
     return d
 
@@ -282,28 +307,34 @@ def findBreakpointByShare(*args):
     sector = share[0].gicssector.asxsector.sector_code
     noofdays=-1095
     #noofdays=-60
-    resultColumn=['Asxcode','BreakPoint','TotalValue','Open','Close','High',
-                  'Low','Volume',
-                  'EMA13','EMA26','SMA5','Diff%toEMA13',
-                  'EMA5','SMA15','DiffEMA5toSMA15',
-                  'Sector','SuggestBuyPrice',
-                  'indicatorName','condition','comment']
+    # resultColumn=['Asxcode','breakpoint_date','TotalValue','Open','Close','High',
+    #               'Low','Volume',
+    #               'EMA13','EMA26','SMA5','Diff%toEMA13',
+    #               'EMA5','SMA15','DiffEMA5toSMA15',
+    #               'Sector','SuggestBuyPrice',
+    #               'indicatorName','condition','comment']
+    
+    resultColumn=['Asxcode','breakpoint_date','TotalValue','Open','Close','High','Low','Volume'
+                  ,'sma50','sma200','Diff%tosma200',
+                  'Sector','SuggestBuyPrice','Comment']
+    
     dfresult = pd.DataFrame(columns=resultColumn)
     f = getYahooDataFrame(sharecode,market,end,noofdays)
 
     d=dict()
     #indicators=[]
-    #for backtest, find all breakpoint use sma5 compare with ema13 instead
+    #for backtest, find all breakpoint_date use sma5 compare with ema13 instead
     #dfresult=findAbove5daysSMA(f,f['High'],False,sharecode,sector,dfresult)
-    dfresult=findSma5AboveEma13(f,f['High'],False,sharecode,sector,dfresult,indicators,useMinPrice)
-
+    #dfresult=findSma5AboveEma13(f,f['High'],False,sharecode,sector,dfresult,indicators,useMinPrice)
+    #dfresult=findBreakSma200(f,f['High'],sharecode,sector,dfresult)
+    dfresult=findSma50BreakSma200(f,f['High'],sharecode,sector,dfresult)
     if (not showOnScreen):
         return dfresult
 
     s=dfresult.style.format(thousands=",",precision=3)
     s=s.set_table_attributes('class="table table-bordered"')
     
-    d['tag']='Please find buying breakpoint for share ' + sharecode + ' for the past 3 year, sma5>ema13, calculate buying price=(High-low)/2+low'
+    d['tag']='Please find buying breakpoint_date for share ' + sharecode + ' for the past 3 year, sma5>ema13, calculate buying price=(High-low)/2+low'
     d['table']=s.render()
 
     return d
@@ -358,7 +389,7 @@ def findBuySharesReturn(*args):
 
         #noofdays=-730
         noofdays=-1095
-        end = buyshare.breakpoint+datetime.timedelta(days=noofdays*-1+1)
+        end = buyshare.breakpoint_date+datetime.timedelta(days=noofdays*-1+1)
 
         f = getYahooDataFrame(buyshare.code,buyshare.market,end,noofdays)
         #make sure end is within yahoo data
@@ -370,6 +401,7 @@ def findBuySharesReturn(*args):
         above15 = f.loc[lambda x: x['High']>=undefinedNumeric(buyshare.suggest_buy_price)*1.15]
         above18 = f.loc[lambda x: x['High']>=undefinedNumeric(buyshare.suggest_buy_price)*1.18]
         above20 = f.loc[lambda x: x['High']>=undefinedNumeric(buyshare.suggest_buy_price)*1.2]
+        above39 = f.loc[lambda x: x['High']>=undefinedNumeric(buyshare.suggest_buy_price)*1.39]
         max_value = f['High'].max()
         maxreturn = f.loc[lambda x: x['High']>=undefinedNumeric(max_value)]
         min_value = f['Low'].min()
@@ -382,36 +414,43 @@ def findBuySharesReturn(*args):
             buyshare.highestprice_day_price=maxreturn.iloc[0]['High']
             buyshare.highestprice_date=maxreturn.iloc[0].name.date()
             buyshare.highest_return_percent=round((maxreturn.iloc[0]['High']-buyshare.suggest_buy_price)/buyshare.suggest_buy_price,3)*100
-            daysdiff = buyshare.highestprice_date-buyshare.breakpoint
+            daysdiff = buyshare.highestprice_date-buyshare.breakpoint_date
             buyshare.reachHighest_no_days = daysdiff.days
 
         if len(above15)>0:
             foundreturn = True
             buyshare.reach15percent_day_price=above15.iloc[0]['High']
             buyshare.reach15percent_date=above15.iloc[0].name.date()
-            daysdiff = buyshare.reach15percent_date - buyshare.breakpoint
+            daysdiff = buyshare.reach15percent_date - buyshare.breakpoint_date
             buyshare.reach15percent_no_days=daysdiff.days
 
         if len(above18)>0:
             foundreturn = True
             buyshare.reach18percent_day_price=above18.iloc[0]['High']
             buyshare.reach18percent_date=above18.iloc[0].name.date()
-            daysdiff = buyshare.reach18percent_date - buyshare.breakpoint
+            daysdiff = buyshare.reach18percent_date - buyshare.breakpoint_date
             buyshare.reach18percent_no_days=daysdiff.days
 
         if len(above20)>0:
             foundreturn = True
             buyshare.reach20percent_day_price=above20.iloc[0]['High']
             buyshare.reach20percent_date=above20.iloc[0].name.date()
-            daysdiff = buyshare.reach20percent_date - buyshare.breakpoint
+            daysdiff = buyshare.reach20percent_date - buyshare.breakpoint_date
             buyshare.reach20percent_no_days=daysdiff.days
 
+        if len(above39)>0:
+            foundreturn = True
+            buyshare.reach39percent_day_price=above39.iloc[0]['High']
+            buyshare.reach39percent_date=above39.iloc[0].name.date()
+            daysdiff = buyshare.reach39percent_date - buyshare.breakpoint_date
+            buyshare.reach39percent_no_days=daysdiff.days
+            
         #Check suggest buy price is realistic
         if len(reachSuggestBuy)>0:
             foundreturn = True
             buyshare.reach_suggest_buy_price=reachSuggestBuy.iloc[0]['Low']
             buyshare.reach_suggest_buy_price_date=reachSuggestBuy.iloc[0].name.date()
-            daysdiff = buyshare.reach_suggest_buy_price_date - buyshare.breakpoint
+            daysdiff = buyshare.reach_suggest_buy_price_date - buyshare.breakpoint_date
             buyshare.reach_suggest_buy_price_no_days=daysdiff.days
 
         if len(minreturn)>0:
@@ -419,7 +458,7 @@ def findBuySharesReturn(*args):
             buyshare.lowestprice_day_price=minreturn.iloc[0]['Low']
             buyshare.lowestprice_date=minreturn.iloc[0].name.date()
             buyshare.lowest_return_percent=round((minreturn.iloc[0]['Low']-buyshare.suggest_buy_price)/buyshare.suggest_buy_price,3)*100
-            daysdiff = buyshare.lowestprice_date-buyshare.breakpoint
+            daysdiff = buyshare.lowestprice_date-buyshare.breakpoint_date
             buyshare.reachLowest_no_days = daysdiff.days
 
         if foundreturn:
@@ -488,12 +527,13 @@ def calculateTrade(trade):
         # only check sellIndicator if is false for holdings
         # if (not trade.sell_indicator):
         #     trade.sell_indicator=checkSellIndicator(trade.code,trade.market)
-        result = checkSellIndicator(trade.code, trade.market, trade.date_bought.strftime(
-            "%d/%m/%Y"), date.today().strftime("%d/%m/%Y"), trade.price_bought, "Y")
-        if (type(result) is DataFrame and not result.empty):
-            trade.suggest_sell_date = result['SellPoint'][0]
-            trade.suggest_sell_price = result["SuggestSellPrice"][0]
-            trade.suggest_sell_comment = result["Comment"][0]
+        # after upgrade to python 3.12 throw error for suggest_sell_Date
+        # result = checkSellIndicator(trade.code, trade.market, trade.date_bought.strftime(
+        #     "%d/%m/%Y"), date.today().strftime("%d/%m/%Y"), trade.price_bought, "Y")
+        # if (type(result) is DataFrame and not result.empty):
+        #     trade.suggest_sell_date = result['SellPoint'][0]
+        #     trade.suggest_sell_price = result["SuggestSellPrice"][0]
+        #     trade.suggest_sell_comment = result["Comment"][0]
 
 #args[1] -False, useMinPrice = False, else use True
 def findBuyShares_back3years(*args):
@@ -521,7 +561,7 @@ def findBuyShares_back3years(*args):
                continue
             
             for index,dfresult in dfresults.iterrows():
-                foundbuy = FindBuySharesLog.objects.filter(code=company.code,breakpoint=dfresult["BreakPoint"])
+                foundbuy = FindBuySharesLog.objects.filter(code=company.code,breakpoint_date=dfresult["breakpoint_date"])
                 if (foundbuy.count()>=1):
                     continue
 
@@ -530,26 +570,29 @@ def findBuyShares_back3years(*args):
                 findbuy.code=company.code
                 findbuy.market=company.market
                 findbuy.date_researched=dt.now()
-                findbuy.breakpoint=dfresult["BreakPoint"]
+                findbuy.breakpoint_date=dfresult["breakpoint_date"]
                 findbuy.total_value=dfresult["TotalValue"]
                 findbuy.open=dfresult["Open"]
                 findbuy.close=dfresult["Close"]
                 findbuy.high=dfresult["High"]
                 findbuy.low=dfresult["Low"]
                 findbuy.volume=dfresult["Volume"]
-                findbuy.ema13=dfresult["EMA13"]
-                findbuy.sma5=dfresult["SMA5"]
-                findbuy.close_diffto_ema13=dfresult["Diff%toEMA13"]
+                #findbuy.ema13=dfresult["EMA13"]
+                #findbuy.sma5=dfresult["SMA5"]
+                findbuy.sma50=dfresult["sma50"]
+                findbuy.sma200=dfresult["sma200"]
+                #findbuy.close_diffto_ema13=dfresult["Diff%toEMA13"]
+                findbuy.diff_to_sma200=dfresult["Diff%tosma200"]
                 findbuy.asxsector=sector
                 findbuy.suggest_buy_price=dfresult["SuggestBuyPrice"]
-                findbuy.comment=""
+                findbuy.comment=dfresult["Comment"]
                 findbuy.save()
 
                 for indicator in indicators:
-                    if indicator.breakpoint != dfresult['BreakPoint']:
+                    if indicator.breakpoint_date != dfresult['breakpoint_date']:
                         continue
 
-                    foundbuyIndicators = FindBuySharesIndicatorLog.objects.filter(code=company.code,breakpoint=dfresult["BreakPoint"])
+                    foundbuyIndicators = FindBuySharesIndicatorLog.objects.filter(code=company.code,breakpoint_date=dfresult["breakpoint_date"])
                     if (foundbuyIndicators.count()>=1):
                         continue
 
@@ -557,7 +600,7 @@ def findBuyShares_back3years(*args):
                     findbuyIndicator.logid = findbuy
                     findbuyIndicator.code = findbuy.code
                     findbuyIndicator.market = findbuy.market
-                    findbuyIndicator.breakpoint = findbuy.breakpoint
+                    findbuyIndicator.breakpoint_date = findbuy.breakpoint_date
                     findbuyIndicator.indicator_name = indicator.indicatorName
                     findbuyIndicator.condition = indicator.condition
                     findbuyIndicator.comment = indicator.comment
@@ -592,21 +635,28 @@ def findBuyShares_endDate(endDate=date.today()+datetime.timedelta(days=1)):
             else:
                 companyend=end
             
-            resultColumn=['Asxcode','BreakPoint','TotalValue','Open','Close','High','Low','Volume'
-                          ,'EMA13','EMA26','SMA5','Diff%toEMA13','EMA5','SMA15','DiffEMA5toSMA15',
-                          'Sector','SuggestBuyPrice']
+            # resultColumn=['Asxcode','breakpoint_date','TotalValue','Open','Close','High','Low','Volume'
+            #               ,'EMA13','EMA26','SMA5','Diff%toEMA13','EMA5','SMA15','DiffEMA5toSMA15',
+            #               'Sector','SuggestBuyPrice']
+            
+            resultColumn=['Asxcode','breakpoint_date','TotalValue','Open','Close','High','Low','Volume'
+                  ,'sma50','sma200','Diff%tosma200',
+                  'Sector','SuggestBuyPrice','Comment']
+
             dfresult = pd.DataFrame(columns=resultColumn)
             resultrows=[]
             indicators=[]
-            recentAbove=recentSma5AboveEma13(f,f['High'],companyend,checkNoofdays,company.code,sector,resultrows,indicators,False)
+            #recentAbove=recentSma5AboveEma13(f,f['High'],companyend,checkNoofdays,company.code,sector,resultrows,indicators,False)
+            #recentAbove=findBreakSma200(f,f['High'],company.code,sector,resultrows)
+            recentAbove=findSma50BreakSma200(f,f['High'],company.code,sector,resultrows)
             if (recentAbove):
                 a_series = pd.Series(resultrows, index = dfresult.columns)
-                dfresult = dfresult.append(a_series,ignore_index=True)
+                dfresult = pd.concat([a_series,dfresult],ignore_index=True)
 
                 if (len(dfresult)<1):
                     continue
 
-                foundbuy = FindBuySharesLog.objects.filter(code=company.code,breakpoint=dfresult["BreakPoint"][0])
+                foundbuy = FindBuySharesLog.objects.filter(code=company.code,breakpoint_date=dfresult["breakpoint_date"][0])
                 if (foundbuy.count()>=1):
                     continue
 
@@ -615,7 +665,7 @@ def findBuyShares_endDate(endDate=date.today()+datetime.timedelta(days=1)):
                 findbuy.code=company.code
                 findbuy.market=company.market
                 findbuy.date_researched=dt.now()
-                findbuy.breakpoint=dfresult["BreakPoint"][0]
+                findbuy.breakpoint_date=dfresult["breakpoint_date"][0]
                 findbuy.total_value=dfresult["TotalValue"][0]
                 findbuy.open=dfresult["Open"][0]
                 findbuy.close=dfresult["Close"][0]

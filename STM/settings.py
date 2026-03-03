@@ -26,7 +26,7 @@ SECRET_KEY = 'django-insecure-d7^@=*n8#vcq*qi#v61ecfs#013ho--vejxwjmaibwm$m!0cmi
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = ['127.0.0.1', '192.168.86.56','localhost']
+ALLOWED_HOSTS = ['127.0.0.1', '192.168.86.58','localhost']
 #ALLOWED_HOSTS = ['127.0.0.1', 'localhost']
 
 
@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'django.contrib.humanize',
     'django_extensions',
+    'crispy_bootstrap4',
     'crispy_forms',
     'bootstrap_datepicker_plus',
     'import_export',

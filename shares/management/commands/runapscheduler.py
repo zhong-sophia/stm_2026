@@ -52,7 +52,7 @@ def findBuyShares_back3years_job(*args):
 
 def findBuyShares_endDate(endDate=date.today()+datetime.timedelta(days=1)):
     sectors = ASXSector.objects.all()
-    resultColumn=['Asxcode','BreakPoint','TotalValue','Open','Close','High',
+    resultColumn=['Asxcode','breakpoint_date','TotalValue','Open','Close','High',
                     'Low','Volume',
                     'EMA13','EMA26','SMA5','Diff%toEMA13',
                     'EMA5','SMA15','DiffEMA5toSMA15',
@@ -91,12 +91,12 @@ def findBuyShares_endDate(endDate=date.today()+datetime.timedelta(days=1)):
             recentAbove=recentSma5AboveEma13(f,f['High'],companyend,checkNoofdays,company.code,sector,resultrows,indicators,False)
             if (recentAbove):
                 a_series = pd.Series(resultrows, index = dfresult.columns)
-                dfresult = dfresult.append(a_series,ignore_index=True)
+                dfresult = pd.concat([a_series,dfresult],ignore_index=True)
 
                 if (len(dfresult)<1):
                     continue
 
-                foundbuy = FindBuySharesLog.objects.filter(code=company.code,breakpoint=dfresult["BreakPoint"][0])
+                foundbuy = FindBuySharesLog.objects.filter(code=company.code,breakpoint_date=dfresult["breakpoint_date"][0])
                 if (foundbuy.count()>=1):
                     continue
 
@@ -105,7 +105,7 @@ def findBuyShares_endDate(endDate=date.today()+datetime.timedelta(days=1)):
                 findbuy.code=company.code
                 findbuy.market=company.market
                 findbuy.date_researched=dt.now()
-                findbuy.breakpoint=dfresult["BreakPoint"][0]
+                findbuy.breakpoint_date=dfresult["breakpoint_date"][0]
                 findbuy.total_value=dfresult["TotalValue"][0]
                 findbuy.open=dfresult["Open"][0]
                 findbuy.close=dfresult["Close"][0]
@@ -193,7 +193,7 @@ def findBuySharesReturn_job(*args):
             buyshare.highestprice_day_price=flast['High']
             buyshare.highestprice_date=flast.name.date()
             buyshare.highest_return_percent=round((flast['High']-buyshare.suggest_buy_price)/buyshare.suggest_buy_price,3)*100
-            daysdiff = buyshare.highestprice_date- buyshare.breakpoint
+            daysdiff = buyshare.highestprice_date- buyshare.breakpoint_date
             buyshare.reachHighest_no_days = daysdiff.days
         
         if (buyshare.reach20percent_day_price is None 
@@ -211,7 +211,7 @@ def findBuySharesReturn_job(*args):
                 buyshare.lowestprice_day_price=flast['Low']
                 buyshare.lowestprice_date= flast.name.date()
                 buyshare.lowest_return_percent=round((flast['Low']-buyshare.suggest_buy_price)/buyshare.suggest_buy_price,3)*100
-                daysdiff = buyshare.lowestprice_date- buyshare.breakpoint
+                daysdiff = buyshare.lowestprice_date- buyshare.breakpoint_date
                 buyshare.reachLowest_no_days=daysdiff.days
 
         if foundreturn:
@@ -272,7 +272,7 @@ def email_SellIndicator_job(*args):
       "{:.3%}".format(pctreturn),
       sh.suggest_sell_comment])
       a_series = pd.Series(resultrows, index=dfresult.columns)
-      dfresult = dfresult.append(a_series, ignore_index=True)
+      dfresult = pd.concat([a_series,dfresult], ignore_index=True)
     
     if (dfresult.empty):
       return
