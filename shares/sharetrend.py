@@ -29,10 +29,13 @@ def getYahooPrice(code,market):
     if data.empty:
        return 0.00
 
-    lastrow=data.iloc[-1]
-    lastprice = round(lastrow['Close'],3)
-    #print(f"last price for {marketcode} is {lastprice}")
-    return lastprice
+    try:
+        lastrow=data.iloc[-1]
+        lastprice = undefinedNumeric(lastrow['Close'])
+        #print(f"last price for {marketcode} is {lastprice}")
+        return round(lastprice,3)
+    except Exception as e:
+        print(f"Error fetching price for {marketcode}:{e}")
 
 def getYahooDataFrame(code,market,end=date.today()+datetime.timedelta(days=1),noofdays=-10):
     start=end + datetime.timedelta(noofdays)
@@ -80,7 +83,7 @@ def checkSellIndicator(*args):
 
     boughtPrice=0.00
     if (len(args)>=5):
-        boughtPrice=float(args[4])
+        boughtPrice=undefinedNumeric(args[4])
 
     returnframe = False
     if (len(args)>=6
@@ -165,7 +168,7 @@ def checkSellIndicatorLoop(*args):
 
     boughtPrice=0.00
     if (len(args)>=5):
-        boughtPrice=float(args[4])
+        boughtPrice=undefinedNumeric(args[4])
     
     if (sharecode is None):
         return False
@@ -468,7 +471,7 @@ def undefinedNumeric(o):
     if o is None:
         return 0
     else:
-        return o
+        return float(o)
 
 def sendemail(*args):
     connection=mail.get_connection()
@@ -508,8 +511,8 @@ def calculateTrade(trade):
 
     trade.net_profit_total = undefinedNumeric(trade.profit1_sold) + undefinedNumeric(
         trade.profit2_sold) + undefinedNumeric(trade.profit3_sold)
-    trade.profit_loss = round(trade.available_unit *
-                              (trade.last_price-trade.price_bought), 3)
+    trade.profit_loss = round(undefinedNumeric(trade.available_unit) *
+                              (undefinedNumeric(trade.last_price)-undefinedNumeric(trade.price_bought)), 3)
     if (trade.available_unit == 0):
         if trade.total_cost != 0:
             trade.profit_loss_percent = round(
@@ -519,11 +522,11 @@ def calculateTrade(trade):
     else:
         if trade.price_bought != 0:
             trade.profit_loss_percent = round(
-                (trade.last_price - trade.price_bought)/trade.price_bought*100, 2)
+                (undefinedNumeric(trade.last_price)- undefinedNumeric(trade.price_bought))/undefinedNumeric(trade.price_bought)*100, 2)
         else:
             trade.profit_loss_percent = round(
-                (trade.last_price - trade.price_bought)/1*100, 2)
-        trade.market_value = trade.last_price*trade.available_unit
+                (undefinedNumeric(trade.last_price) - undefinedNumeric(trade.price_bought))/1*100, 2)
+        trade.market_value = undefinedNumeric(trade.last_price)*trade.available_unit
         # only check sellIndicator if is false for holdings
         # if (not trade.sell_indicator):
         #     trade.sell_indicator=checkSellIndicator(trade.code,trade.market)
