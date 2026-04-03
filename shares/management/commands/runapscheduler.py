@@ -223,9 +223,10 @@ def email_SellIndicator_job(*args):
     #if suggest_sell_price is not empty then no need to check sell indicator again
     holdings = TradingHistory.objects.filter(account_id=user.id).filter(available_unit__gt=0,suggest_sell_price__gt=0)
     #holdings = TradingHistory.objects.filter(available_unit__gt=0)
-    for trade in holdings:
-          calculateTrade(trade)
-          trade.save()
+    # for trade in holdings:
+    #       calculateTrade(trade)
+    #       trade.save()
+    calculateTrade(holdings)
 
     sellHoldings = holdings.filter(suggest_sell_price__gt=0)
     #selldate = dt.strptime('26/04/2022', '%d/%m/%Y')

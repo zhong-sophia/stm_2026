@@ -31,9 +31,16 @@ def home(request, accountid):
 
 def refreshTrades(request, accountid):
     trades = TradingHistory.objects.filter()
-    for trade in trades:
-        calculateTrade(trade)
-        trade.save()
+
+
+
+    # for trade in trades:
+    #     ticker = build_ticker(trade.code, trade.market)
+    #     tickers.append(ticker)
+    #     ticker_map.setdefault(ticker, []).append(trade)
+    #     calculateTrade(trade)
+    #     trade.save()
+    calculateTrade(trades)
 
     context = refreshContext(accountid)
     return context
@@ -42,9 +49,10 @@ def refreshTrades(request, accountid):
 def refreshHoldings(request, accountid):
     holdings = TradingHistory.objects.filter(available_unit__gt=0,account_id=accountid)
     # after upgrade, calculateTrade cause date issue
-    for trade in holdings:
-         calculateTrade(trade)
-         trade.save()
+    # for trade in holdings:
+    #      calculateTrade(trade)
+    #      trade.save()
+    calculateTrade(holdings)
 
     context = refreshContext(accountid)
     return context
@@ -110,8 +118,10 @@ def createTrade(request, accountid):
         if (form.is_valid):
             trade = form.save()
             
-            calculateTrade(trade)
-            trade.save()
+            # calculateTrade(trade)
+            # trade.save()
+            trades = [trade]
+            calculateTrade(trades)
             return redirect('/shares/home/'+accountid + '/')
 
     context = {'form': form, 'account': account,
@@ -138,8 +148,10 @@ def updateTrade(request, pk, accountid):
         form = TradeForm(request.POST, instance=trade)
         if form.is_valid:
             form.save()
-            calculateTrade(trade)
-            trade.save()
+            # calculateTrade(trade)
+            # trade.save()
+            trades = [trade]
+            calculateTrade(trades)
             return redirect('/shares/home/'+accountid + '/')
 
     context = {'form': form, 'account': account}

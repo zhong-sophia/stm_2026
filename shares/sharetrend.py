@@ -3,6 +3,8 @@ import datetime
 from datetime import datetime as dt
 
 from django.db import connection
+from yfinance import ticker
+from yfinance import ticker
 from shares.models import *
 from numpy import true_divide
 import yfinance as yf
@@ -12,7 +14,9 @@ from shares import shareindicator
 from shares.shareindicator import * 
 from django.core import mail
 import os
+from django.core.cache import cache
 
+#don't use this one, too many calls to yahoo, cause blocked by yahoo.   
 def getYahooPrice(code,market):
     end=date.today()+datetime.timedelta(days=1)
     start=end + datetime.timedelta(days=-5)
@@ -37,6 +41,7 @@ def getYahooPrice(code,market):
     except Exception as e:
         print(f"Error fetching price for {marketcode}:{e}")
 
+#use getYahooDataFrameInBatch instead to reduce calls to yahoo
 def getYahooDataFrame(code,market,end=date.today()+datetime.timedelta(days=1),noofdays=-10):
     start=end + datetime.timedelta(noofdays)
     marketcode = code.upper()+'.'+market.upper()
@@ -52,6 +57,17 @@ def getYahooDataFrame(code,market,end=date.today()+datetime.timedelta(days=1),no
         
     return data
 
+def getYahooDataFrameInBatch(tickers,end=date.today()+datetime.timedelta(days=1),noofdays=-10):
+    start=end + datetime.timedelta(noofdays)
+    cache_key =  f"yf:{','.join(sorted(tickers))}:{start.isoformat()}:{end.isoformat()}"
+
+    data = cache.get(cache_key)
+
+    if data is None:
+        data = yf.download(tickers,start,end)
+        cache.set(cache_key, data, timeout=7200)  # cache 2hours
+
+    return data
 
 """ Sell breakpoint_date 
 High+low/2<ema13,previous 5 days,3 days are up(close>=open), and return>=20%
@@ -471,7 +487,7 @@ def undefinedNumeric(o):
     if o is None:
         return 0
     else:
-        return float(o)
+        return round(float(o), 3)
 
 def sendemail(*args):
     connection=mail.get_connection()
@@ -485,48 +501,79 @@ def sendemail(*args):
     )
     email1.send()
 
-def calculateTrade(trade):
-    trade.total_cost = round(undefinedNumeric(
-        trade.units_bought)*undefinedNumeric(trade.price_bought) + trade.brokerage_bought, 3)
-    trade.target_price = round(trade.price_bought*1.2, 3)
-    trade.available_unit = undefinedNumeric(trade.units_bought)-undefinedNumeric(
-        trade.units1_sold)-undefinedNumeric(trade.units2_sold)-undefinedNumeric(trade.units3_sold)
-    trade.last_price = getYahooPrice(trade.code, trade.market)
-
-    if (undefinedNumeric(trade.units1_sold) > 0):
-        trade.profit1_sold = round((trade.price1_sold-trade.price_bought)*trade.units1_sold -
-                                   undefinedNumeric(trade.brokerage1_sold)-trade.brokerage_bought, 3)
-        trade.days1_held = (trade.date1_sold-trade.date_bought).days
+def build_ticker(code,market):
+    if market == 'AX':
+        return code+'.AX'
+    elif market == 'NZ':
+        return code+'.NZ'
     else:
-        trade.days1_held = (date.today()-trade.date_bought).days
+        return code
+    
+#def calculateTrade(trade):
+def calculateTrade(trades):
+        
+    ticker_map = {}
+    ticker_set = set()
+    tickers = []
+    #first get yahoo price for all trades, then loop through each trade to calculate profit loss, to reduce calls to yahoo
+    for trade in trades:
+        ticker = build_ticker(trade.code, trade.market)
+        if ticker not in ticker_set:
+            tickers.append(ticker)
+            ticker_set.add(ticker)
+        ticker_map.setdefault(ticker, []).append(trade)
+   
+    dfYahoo = getYahooDataFrameInBatch(tickers)
+    for trade in trades:
+        trade.total_cost = round(undefinedNumeric(
+            trade.units_bought)*undefinedNumeric(trade.price_bought) + trade.brokerage_bought, 3)
+        trade.target_price = round(trade.price_bought*1.2, 3)
+        trade.available_unit = undefinedNumeric(trade.units_bought)-undefinedNumeric(
+            trade.units1_sold)-undefinedNumeric(trade.units2_sold)-undefinedNumeric(trade.units3_sold)
+        #trade.last_price = getYahooPrice(trade.code, trade.market)
+        try:
+            ticker = build_ticker(trade.code, trade.market)
+            df = dfYahoo.xs(ticker, axis=1, level=1).dropna()
+            trade.last_price = undefinedNumeric(df["Close"].iloc[-1])           
+        except Exception:
+            trade.last_price = 0.00
 
-    if (undefinedNumeric(trade.units2_sold) > 0):
-        trade.profit2_sold = round((trade.price2_sold-trade.price_bought)
-                                   * trade.units2_sold-undefinedNumeric(trade.brokerage2_sold), 3)
-        trade.days2_held = (trade.date2_sold-trade.date_bought).days
-    if (undefinedNumeric(trade.units3_sold) > 0):
-        trade.profit3_sold = round((trade.price3_sold-trade.price_bought)
-                                   * trade.units3_sold-undefinedNumeric(trade.brokerage3_sold), 3)
-        trade.days3_held = (trade.date3_sold-trade.date_bought).days
+        if (undefinedNumeric(trade.units1_sold) > 0):
+            trade.profit1_sold = round((trade.price1_sold-trade.price_bought)*trade.units1_sold -
+                                    undefinedNumeric(trade.brokerage1_sold)-trade.brokerage_bought, 3)
+            trade.days1_held = (trade.date1_sold-trade.date_bought).days
+        else:
+            trade.days1_held = (date.today()-trade.date_bought).days
 
-    trade.net_profit_total = undefinedNumeric(trade.profit1_sold) + undefinedNumeric(
-        trade.profit2_sold) + undefinedNumeric(trade.profit3_sold)
-    trade.profit_loss = round(undefinedNumeric(trade.available_unit) *
-                              (undefinedNumeric(trade.last_price)-undefinedNumeric(trade.price_bought)), 3)
-    if (trade.available_unit == 0):
-        if trade.total_cost != 0:
-            trade.profit_loss_percent = round(
-                trade.net_profit_total/trade.total_cost*100, 2)
+        if (undefinedNumeric(trade.units2_sold) > 0):
+            trade.profit2_sold = round((trade.price2_sold-trade.price_bought)
+                                    * trade.units2_sold-undefinedNumeric(trade.brokerage2_sold), 3)
+            trade.days2_held = (trade.date2_sold-trade.date_bought).days
+        if (undefinedNumeric(trade.units3_sold) > 0):
+            trade.profit3_sold = round((trade.price3_sold-trade.price_bought)
+                                    * trade.units3_sold-undefinedNumeric(trade.brokerage3_sold), 3)
+            trade.days3_held = (trade.date3_sold-trade.date_bought).days
+
+        trade.net_profit_total = undefinedNumeric(trade.profit1_sold) + undefinedNumeric(
+            trade.profit2_sold) + undefinedNumeric(trade.profit3_sold)
+        trade.profit_loss = round(undefinedNumeric(trade.available_unit) *
+                                (undefinedNumeric(trade.last_price)-undefinedNumeric(trade.price_bought)), 3)
+        if (trade.available_unit == 0):
+            if trade.total_cost != 0:
+                trade.profit_loss_percent = round(
+                    trade.net_profit_total/trade.total_cost*100, 2)
+            else:
+                trade.profit_loss_percent = round(trade.net_profit_total/1*100, 2)
         else:
-            trade.profit_loss_percent = round(trade.net_profit_total/1*100, 2)
-    else:
-        if trade.price_bought != 0:
-            trade.profit_loss_percent = round(
-                (undefinedNumeric(trade.last_price)- undefinedNumeric(trade.price_bought))/undefinedNumeric(trade.price_bought)*100, 2)
-        else:
-            trade.profit_loss_percent = round(
-                (undefinedNumeric(trade.last_price) - undefinedNumeric(trade.price_bought))/1*100, 2)
-        trade.market_value = undefinedNumeric(trade.last_price)*trade.available_unit
+            if trade.price_bought != 0:
+                trade.profit_loss_percent = round(
+                    (undefinedNumeric(trade.last_price)- undefinedNumeric(trade.price_bought))/undefinedNumeric(trade.price_bought)*100, 2)
+            else:
+                trade.profit_loss_percent = round(
+                    (undefinedNumeric(trade.last_price) - undefinedNumeric(trade.price_bought))/1*100, 2)
+            trade.market_value = undefinedNumeric(trade.last_price)*trade.available_unit
+        
+        trade.save()
         # only check sellIndicator if is false for holdings
         # if (not trade.sell_indicator):
         #     trade.sell_indicator=checkSellIndicator(trade.code,trade.market)
