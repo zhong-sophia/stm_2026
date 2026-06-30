@@ -1,2 +1,8 @@
 static/debug.log
 debugdata/*.*
+.env
+trading_ai/downloads/*
+db.sqlite3
+*.json
+*.sql
+*.sqlite3

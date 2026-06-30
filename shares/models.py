@@ -47,11 +47,19 @@ class ResourceList(models.Model):
     )
     resource_type = models.CharField(
         max_length=100, null=True, choices=RESOURCE)
-
+    resource_fullname = models.CharField(max_length=30, null=True)
+    resource_ticker = models.JSONField(default=list, 
+                                       null=True,   # Matches NOT NULL
+                                       blank=True    # Allows it to be empty in forms)
+    )
+    priority = models.IntegerField(null=True)
+    usage = models.CharField(max_length=50, null=True)
+    average_price = models.FloatField(null=True)
+    price_unit = models.CharField(max_length=20, null=True)
+    chinese_name = models.CharField(max_length=50, null=True)
+    
     def __str__(self):
-        return self.resource_type
-
-
+        return f"{self.resource_type}"
 class LocationList(models.Model):
     LOCATIONS = (
         ('NSW', 'NSW'),
@@ -84,11 +92,10 @@ class GICSSector(models.Model):
     asxsector = models.ForeignKey(
         ASXSector, null=True, on_delete=models.SET_NULL)
     GICS_code = models.CharField(max_length=50, null=True)
+    comment = models.CharField(max_length=100, null=True)
 
     def __str__(self):
         return "%s-[%s]" % (self.GICS_code, self.asxsector.sector_code)
-
-
 class ASXCompany(models.Model):
     code = models.CharField(max_length=6, null=True)
     market = models.CharField(max_length=6, default='AX')
@@ -96,13 +103,47 @@ class ASXCompany(models.Model):
     listing_date = models.DateField(null=True)
     gicssector = models.ForeignKey(
         GICSSector, null=True, on_delete=models.SET_NULL)
-    market_cap = models.BigIntegerField()
+    market_cap = models.BigIntegerField(null=True, blank=True)
     upload_date = models.DateField(null=True, blank=True)
+    is_active = models.BooleanField(default=True)
+    inactive_date = models.DateField(null=True, blank=True)
 
     def __str__(self):
         return "%s(%s)-[%s-%s]" % (self.code, self.company_name, self.gicssector.asxsector.sector_code, self.gicssector.asxsector.sector_name)
 
+class ASXCompany_resources(models.Model):
+    ASXCompany=models.ForeignKey(ASXCompany, null=True, on_delete=models.SET_NULL)
+    resource_type = models.ForeignKey(ResourceList, null=True, on_delete=models.SET_NULL)
+    project_name = models.CharField(max_length=100, null=True)
+    classification = models.CharField(max_length=50, null=True)
+    sequence = models.IntegerField(null=True)
+    location = models.CharField(max_length=100, null=True)
+    reserve = models.CharField(max_length=50, null=True)
+    reserve_unit = models.CharField(max_length=20, null=True)
+    grade = models.CharField(max_length=50, null=True)
+    grade_unit = models.CharField(max_length=20, null=True)
+    country = models.CharField(max_length=50, null=True)
+    state = models.CharField(max_length=50, null=True)
+    estimated_opex = models.FloatField(null=True)
+    cost_unit = models.CharField(max_length=20, null=True)
+    def __str__(self):
+        return f"{self.ASXCompany.code}, {self.resource_type}, {self.project_name}, {self.classification}, {self.location}, {self.reserve}, {self.reserve_unit}, {self.grade}, {self.grade_unit}, {self.country}, {self.state}"
 
+class ASXCompany_financials(models.Model):
+    ASXCompany=models.ForeignKey(ASXCompany, null=True, on_delete=models.SET_NULL)
+    reporting_year = models.IntegerField(null=True)
+    reporting_half = models.IntegerField(null=True)
+    reporting_currency = models.CharField(max_length=20, null=True)
+    revenue = models.FloatField(null=True)
+    ebitda = models.FloatField(null=True)
+    ebit = models.FloatField(null=True)
+    cash = models.FloatField(null=True)
+    current_debt = models.FloatField(null=True)
+    debt_due_within_12Mth = models.FloatField(null=True)
+    non_current_debt = models.FloatField(null=True)
+    net_cash_position = models.FloatField(null=True)
+    net_debt_to_ebitda = models.FloatField(null=True)
+    interest_coverage_ratio = models.FloatField(null=True)
 class ConsolidationSplitShares(models.Model):
     SplitFlag = {
         ('Split', 'Split'),
@@ -117,7 +158,6 @@ class ConsolidationSplitShares(models.Model):
 
     def __str__(self):
         return "%s-%s on %s %s" % (self.ASXCompany.code, self.transactionType, self.transaction_date, self.transaction_comment)
-
 
 class ShareDetail(models.Model):
     asxcompany = models.ForeignKey(
@@ -136,7 +176,6 @@ class ShareDetail(models.Model):
     highest_selling_price = models.FloatField(null=True)
     cash_onhand = models.BigIntegerField(null=True)
     cash_debt_ratio = models.FloatField(null=True)
-    resources = models.ManyToManyField(ResourceList)
     locations = models.ManyToManyField(LocationList)
     reserve = models.TextField(max_length=1000, null=True, blank=True)
     revenue = models.FloatField(null=True, blank=True)
@@ -153,8 +192,7 @@ class ShareDetail(models.Model):
     checklists = models.ManyToManyField(CheckList)
 
     def __str__(self):
-        reslist = ", ".join(str(res) for res in self.resources.all())
-        return "%s .%s-%s-%s [%s]" % (self.asxcompany.code, self.asxcompany.market,self.asxcompany.gicssector.GICS_code, reslist,self.date_researched)
+        return "%s .%s-%s-%s [%s]" % (self.asxcompany.code, self.asxcompany.market,self.material_ticker.gicssector.GICS_code, self.date_researched)
 
 class TradingHistory(models.Model):
     account = models.ForeignKey(
@@ -306,11 +344,6 @@ class FindSellSharesLog(models.Model):
 
     def __str__(self):
         return "%s .%s [%s]-found on [%s] sector [%s]" % (self.code, self.market, self.sell_point, self.date_researched, self.asxsector.sector_code)
-
-
-
-
-
 class CashFlow(models.Model):
     FLOW = (
         ('In', 'In'),

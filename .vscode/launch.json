@@ -11,7 +11,23 @@
       "program": "${workspaceFolder}\\manage.py",
       "args": ["runserver", "--noreload", "192.168.86.22:8080"],
       "django": true,
-      "justMyCode": true
+      "justMyCode": true,
+       "env": {
+        "PYTHONPATH": "${workspaceFolder}",
+        "DJANGO_SETTINGS_MODULE": "stm.settings" 
+      }
+    },
+    {
+      "name": "Python: trading_ai test",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "trading_ai.tests",
+      "cwd": "${workspaceFolder}",
+      "justMyCode": true,
+      "env": {
+        "DJANGO_SETTINGS_MODULE": "stm.settings",
+        "PYTHONPATH": "${workspaceFolder}"
+      }
     }
   ]
 }

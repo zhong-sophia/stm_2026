@@ -58,7 +58,8 @@ INSTALLED_APPS = [
     'django_apscheduler',
     'corsheaders',
     'rest_framework',
-    'shares', 'api'
+    'shares', 'api',
+    'trading_ai',
 ]
 
 #CSRF_COOKIE_NAME = "csrftoken"
@@ -80,7 +81,7 @@ CORS_ALLOWED_ORIGINS = [
     'http://localhost:4200',
 ] 
 
-ROOT_URLCONF = 'STM.urls'
+ROOT_URLCONF = 'stm.urls'
 
 TEMPLATES = [
     {
@@ -101,7 +102,7 @@ TEMPLATES = [
     },
 ]
 
-WSGI_APPLICATION = 'STM.wsgi.application'
+WSGI_APPLICATION = 'stm.wsgi.application'
 
 
 # Database
